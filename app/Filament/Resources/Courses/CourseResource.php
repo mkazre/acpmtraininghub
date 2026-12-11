@@ -1,0 +1,251 @@
+<?php
+
+namespace App\Filament\Resources\Courses;
+
+use App\Filament\Resources\Courses\Pages\CourseBuilder;
+use App\Filament\Resources\Courses\Pages\CreateCourse;
+use App\Filament\Resources\Courses\Pages\EditCourse;
+use App\Filament\Resources\Courses\Pages\ListCourses;
+use App\Filament\Resources\Courses\RelationManagers\EnrolmentsRelationManager;
+use App\Filament\Resources\Courses\RelationManagers\LiveSessionsRelationManager;
+use App\Filament\Support\Fields;
+use App\Models\Course;
+use App\Support\Money;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\BulkAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ReplicateAction;
+use Filament\Actions\RestoreBulkAction;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Str;
+
+class CourseResource extends Resource
+{
+    protected static ?string $model = Course::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Learning';
+
+    protected static ?string $navigationLabel = 'Programmes';
+
+    protected static ?string $modelLabel = 'programme';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $recordTitleAttribute = 'title';
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['title', 'slug', 'summary'];
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Tabs::make('Programme')->persistTabInQueryString()->columnSpanFull()->tabs([
+                Tab::make('Programme')->icon(Heroicon::OutlinedDocumentText)->columns(3)->schema([
+                    Grid::make(1)->columnSpan(2)->schema([
+                        Fields::title(),
+                        Fields::slug('courses'),
+                        Textarea::make('summary')->rows(3)->maxLength(500)->helperText('Shown on programme cards and at the top of the programme page.'),
+                        Fields::richBody('description', 'Full description'),
+                        Repeater::make('learning_outcomes')->label('What you will learn')->simple(TextInput::make('value')->required())->reorderable()->addActionLabel('Add outcome')->defaultItems(0),
+                        Repeater::make('includes')->label('This programme includes')->simple(TextInput::make('value')->required())->reorderable()->addActionLabel('Add item')->defaultItems(0)
+                            ->helperText('e.g. "2 hours of on-demand video", "Downloadable templates", "Certificate of completion".'),
+                    ]),
+                    Grid::make(1)->columnSpan(1)->schema([
+                        Section::make('Publish')->schema([
+                            Fields::status(),
+                            Fields::publishedAt(),
+                            Toggle::make('is_featured')->label('Feature on home page'),
+                            TextInput::make('sort')->numeric()->default(0)->helperText('Lower numbers show first.'),
+                        ]),
+                        Section::make('Details')->schema([
+                            Select::make('category_id')->label('Category')->relationship('category', 'name')->searchable()->preload()->createOptionForm([TextInput::make('name')->required(), TextInput::make('slug')->required()]),
+                            Select::make('format')->options(Course::FORMATS)->required()->default('online')->native(false)->live(),
+                            Select::make('facilitator_id')->label('Facilitator')->relationship('facilitator', 'name')->searchable()->preload(),
+                            TextInput::make('cpd_credits')->label('CPD credits')->numeric()->step('0.5')->minValue(0),
+                            TextInput::make('duration_label')->label('Duration label')->placeholder('e.g. 3 hours · 6 lessons'),
+                        ]),
+                        Fields::image('featured_image', 'Featured image', 'courses'),
+                    ]),
+                ]),
+                Tab::make('Access & pricing')->icon(Heroicon::OutlinedBanknotes)->columns(2)->schema([
+                    Select::make('access_mode')->options(Course::ACCESS_MODES)->required()->default('buy')->native(false)->live()
+                        ->helperText('Open = anyone, even logged out. Free = login required. Closed = only via admin, groups or bundles.'),
+                    TextInput::make('access_days')->label('Access expires after (days)')->numeric()->minValue(1)->helperText('Leave blank for lifetime access.'),
+                    Fields::money('price_cents', 'Price (incl. VAT)')->visible(fn (Get $get) => in_array($get('access_mode'), ['buy', 'recurring'])),
+                    Fields::money('member_price_cents', 'ACPM member price')->visible(fn (Get $get) => in_array($get('access_mode'), ['buy', 'recurring']))->helperText('Members see this price automatically.'),
+                    Fields::money('sale_price_cents', 'Sale price')->visible(fn (Get $get) => in_array($get('access_mode'), ['buy', 'recurring'])),
+                    Select::make('recurring_interval')->options(['month' => 'Monthly', 'year' => 'Yearly'])->visible(fn (Get $get) => $get('access_mode') === 'recurring'),
+                    Select::make('prerequisites')->relationship('prerequisites', 'title', fn (Builder $query, $record) => $query->when($record, fn ($query) => $query->whereKeyNot($record->id)))
+                        ->multiple()->preload()->searchable()->columnSpanFull()->helperText('Learners must complete these programmes first.'),
+                    Select::make('bundledCourses')->label('Programmes in this bundle')->relationship('bundledCourses', 'title')->multiple()->preload()->searchable()->columnSpanFull()
+                        ->visible(fn (Get $get) => $get('format') === 'bundle')->helperText('Buying the bundle enrols the learner into each programme.'),
+                ]),
+                Tab::make('Progression')->icon(Heroicon::OutlinedArrowTrendingUp)->schema([
+                    Toggle::make('linear_progression')->label('Linear progression')->helperText('Learners must complete each step in order. Turn off for free-form navigation.')->default(true),
+                    \Filament\Schemas\Components\Text::make('Drip-feed, video progression, timers and assignments are set per lesson in the Curriculum builder.'),
+                ]),
+                Tab::make('Certificate')->icon(Heroicon::OutlinedTrophy)->schema([
+                    Toggle::make('certificate_enabled')->label('Issue a certificate on completion')->default(true)->live(),
+                    Select::make('certificate_template_id')->label('Certificate template')->relationship('certificateTemplate', 'name')->preload()
+                        ->visible(fn (Get $get) => $get('certificate_enabled'))->helperText('Leave blank to use the default template.'),
+                ]),
+                Tab::make('SEO')->icon(Heroicon::OutlinedMagnifyingGlass)->schema([
+                    TextInput::make('seo_title')->label('SEO title')->maxLength(70),
+                    Textarea::make('seo_description')->label('Meta description')->maxLength(170)->rows(2),
+                    Fields::image('og_image', 'Social share image', 'og'),
+                ]),
+            ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('category')->withCount(['enrolments', 'lessons']))
+            ->defaultSort('sort')
+            ->reorderable('sort')
+            ->columns([
+                ImageColumn::make('featured_image')->label('')->disk('public')->imageWidth(72)->imageHeight(44),
+                TextColumn::make('title')->searchable()->sortable()->weight('semibold')->wrap()->width('30%')
+                    ->description(fn (Course $r) => $r->category?->name),
+                TextColumn::make('format')->badge()->formatStateUsing(fn ($state) => Course::FORMATS[$state] ?? $state)->color('gray'),
+                TextColumn::make('access_mode')->label('Access')->formatStateUsing(fn ($state, Course $r) => $r->isFree() ? 'Free' : Money::format($r->price_cents ?? 0))->sortable(),
+                TextColumn::make('cpd_credits')->label('CPD')->numeric(1)->sortable()->alignCenter(),
+                TextColumn::make('lessons_count')->label('Lessons')->alignCenter(),
+                TextColumn::make('enrolments_count')->label('Learners')->sortable()->alignCenter(),
+                TextColumn::make('status')->badge()->color(fn ($state) => match ($state) { 'published' => 'success', 'draft' => 'gray', default => 'warning' }),
+                ToggleColumn::make('is_featured')->label('Featured'),
+                TextColumn::make('updated_at')->since()->sortable()->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                SelectFilter::make('category')->relationship('category', 'name'),
+                SelectFilter::make('format')->options(Course::FORMATS),
+                SelectFilter::make('status')->options(['draft' => 'Draft', 'published' => 'Published', 'private' => 'Private']),
+                SelectFilter::make('access_mode')->options(Course::ACCESS_MODES),
+                TrashedFilter::make(),
+            ])
+            ->recordActions([
+                Action::make('builder')->label('Curriculum')->icon(Heroicon::OutlinedQueueList)->color('warning')
+                    ->url(fn (Course $r) => static::getUrl('builder', ['record' => $r])),
+                EditAction::make(),
+                ActionGroup::make([
+                    Action::make('view')->label('View on site')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->url(fn (Course $r) => route('courses.show', $r), shouldOpenInNewTab: true),
+                    ReplicateAction::make()->label('Duplicate')->excludeAttributes(['enrolments_count', 'lessons_count'])
+                        ->mutateRecordDataUsing(function (array $data) {
+                            $data['title'] .= ' (copy)';
+                            $data['slug'] = Str::slug($data['title']).'-'.Str::lower(Str::random(4));
+                            $data['status'] = 'draft';
+                            $data['wp_course_id'] = null;
+
+                            return $data;
+                        })
+                        ->after(fn (Course $replica, Course $record) => static::cloneCurriculum($record, $replica)),
+                    \Filament\Actions\DeleteAction::make(),
+                ]),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    BulkAction::make('publish')->icon(Heroicon::OutlinedEye)->action(fn (Collection $records) => $records->each->update(['status' => 'published', 'published_at' => now()]))->deselectRecordsAfterCompletion(),
+                    BulkAction::make('unpublish')->label('Move to draft')->icon(Heroicon::OutlinedEyeSlash)->action(fn (Collection $records) => $records->each->update(['status' => 'draft']))->deselectRecordsAfterCompletion(),
+                    DeleteBulkAction::make(),
+                    RestoreBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    /** Deep-copy sections, lessons, topics, quizzes, questions and answers. */
+    public static function cloneCurriculum(Course $from, Course $to): void
+    {
+        $sectionMap = [];
+        foreach ($from->sections as $s) {
+            $sectionMap[$s->id] = $to->sections()->create($s->only('title', 'sort'))->id;
+        }
+        $lessonMap = [];
+        foreach ($from->lessons()->with('topics')->get() as $l) {
+            $new = $l->replicate(['wp_post_id']);
+            $new->course_id = $to->id;
+            $new->section_id = $l->section_id ? ($sectionMap[$l->section_id] ?? null) : null;
+            $new->save();
+            $lessonMap[$l->id] = $new->id;
+            foreach ($l->topics as $t) {
+                $nt = $t->replicate(['wp_post_id']);
+                $nt->lesson_id = $new->id;
+                $nt->save();
+            }
+        }
+        foreach ($from->quizzes()->with('questions.answers')->get() as $q) {
+            $nq = $q->replicate(['wp_post_id']);
+            $nq->course_id = $to->id;
+            $nq->section_id = $q->section_id ? ($sectionMap[$q->section_id] ?? null) : null;
+            $nq->lesson_id = $q->lesson_id ? ($lessonMap[$q->lesson_id] ?? null) : null;
+            $nq->save();
+            foreach ($q->questions as $question) {
+                $nqq = $question->replicate();
+                $nqq->quiz_id = $nq->id;
+                $nqq->save();
+                foreach ($question->answers as $a) {
+                    $na = $a->replicate();
+                    $na->question_id = $nqq->id;
+                    $na->save();
+                }
+            }
+        }
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            EnrolmentsRelationManager::class,
+            LiveSessionsRelationManager::class,
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListCourses::route('/'),
+            'create' => CreateCourse::route('/create'),
+            'edit' => EditCourse::route('/{record}/edit'),
+            'builder' => CourseBuilder::route('/{record}/curriculum'),
+        ];
+    }
+
+    public static function getRecordRouteBindingEloquentQuery(): Builder
+    {
+        return parent::getRecordRouteBindingEloquentQuery()->withoutGlobalScopes([SoftDeletingScope::class]);
+    }
+
+    public static function getRecordRouteKeyName(): ?string
+    {
+        return 'id';
+    }
+}

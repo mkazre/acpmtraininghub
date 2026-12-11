@@ -1,0 +1,17 @@
+<?php
+
+use Illuminate\Support\Facades\Schedule;
+
+/*
+| Scheduled jobs. On the server, one cron entry runs them all:
+|   * * * * * cd /path/to/acpm-lms && php artisan schedule:run >> /dev/null 2>&1
+*/
+
+Schedule::command('acpm:drip-notify')->dailyAt('07:00')->withoutOverlapping();
+Schedule::command('acpm:access-expiry')->dailyAt('07:15')->withoutOverlapping();
+Schedule::command('acpm:nudge-inactive')->weeklyOn(2, '09:00')->withoutOverlapping(); // Tuesdays
+Schedule::command('acpm:cart-reminders')->hourly()->withoutOverlapping();
+
+Schedule::command('backup:clean')->dailyAt('01:30');
+Schedule::command('backup:run')->dailyAt('02:00')->withoutOverlapping();
+Schedule::command('model:prune')->daily();

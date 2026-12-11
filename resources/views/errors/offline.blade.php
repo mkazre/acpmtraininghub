@@ -1,0 +1,4 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>You're offline – ACPM Training Hub</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F5F7FA;color:#12263F;font-family:'Open Sans',system-ui,sans-serif;padding:24px}.w{max-width:520px;background:#fff;border:1px solid #E3E7ED;border-top:3px solid #012D6B;padding:40px;text-align:center}h1{font-size:30px;margin:0 0 10px}p{color:#4A5A6E}button{margin-top:14px;padding:14px 24px;background:#012D6B;color:#fff;border:0;font-weight:600;cursor:pointer}</style></head>
+<body><div class="w"><h1>You're offline</h1><p>Check your internet connection. Your progress is saved on the server, so you can pick up exactly where you left off.</p><button onclick="location.reload()">Try again</button></div></body></html>

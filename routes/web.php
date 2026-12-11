@@ -1,0 +1,139 @@
+<?php
+
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CourseController;
+use App\Http\Controllers\FormController;
+use App\Http\Controllers\GroupLeaderController;
+use App\Http\Controllers\InsightController;
+use App\Http\Controllers\LearnController;
+use App\Http\Controllers\MiscController;
+use App\Http\Controllers\PageController;
+use App\Http\Controllers\SearchController;
+use Illuminate\Support\Facades\Route;
+
+// ── Public ─────────────────────────────────────────────
+Route::get('/', [PageController::class, 'home'])->name('home');
+
+Route::get('/programmes', [CourseController::class, 'index'])->name('catalogue');
+Route::get('/programmes/category/{category:slug}', [CourseController::class, 'index'])->name('catalogue.category');
+Route::get('/courses/{course:slug}', [CourseController::class, 'show'])->name('courses.show');
+
+Route::get('/insights', [InsightController::class, 'index'])->name('insights.index');
+Route::get('/insights/category/{term:slug}', [InsightController::class, 'index'])->name('insights.category');
+Route::get('/insights/{post:slug}', [InsightController::class, 'show'])->name('insights.show');
+
+Route::get('/search', [SearchController::class, 'index'])->name('search');
+Route::get('/search.json', [SearchController::class, 'json'])->middleware('throttle:60,1')->name('search.json');
+
+Route::get('/verify', [CertificateController::class, 'lookup'])->name('certificates.lookup');
+Route::get('/verify/{number}', [CertificateController::class, 'verify'])->name('certificates.verify');
+
+Route::post('/forms/{form:slug}', [FormController::class, 'submit'])->middleware('throttle:10,1')->name('forms.submit');
+
+Route::get('/sessions/{session}/calendar.ics', [MiscController::class, 'sessionIcs'])->name('sessions.ics');
+Route::get('/calendar/{token}.ics', [MiscController::class, 'calendarFeed'])->name('calendar.feed');
+
+Route::get('/manifest.webmanifest', [MiscController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/offline', [MiscController::class, 'offline'])->name('offline');
+Route::get('/sitemap.xml', [MiscController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [MiscController::class, 'robots']);
+
+// ── Cart & checkout (guest checkout creates an account) ──
+Route::get('/cart', [CartController::class, 'show'])->name('cart');
+Route::post('/cart/add/{product}', [CartController::class, 'add'])->name('cart.add');
+Route::post('/cart/course/{course:slug}', [CartController::class, 'addCourse'])->name('cart.add-course');
+Route::patch('/cart/items/{item}', [CartController::class, 'update'])->name('cart.update');
+Route::delete('/cart/items/{item}', [CartController::class, 'remove'])->name('cart.remove');
+Route::post('/cart/coupon', [CartController::class, 'coupon'])->name('cart.coupon');
+Route::delete('/cart/coupon', [CartController::class, 'removeCoupon'])->name('cart.coupon.remove');
+
+Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
+Route::post('/checkout', [CheckoutController::class, 'place'])->middleware('throttle:10,1')->name('checkout.place');
+Route::get('/checkout/pay/{order:number}', [CheckoutController::class, 'pay'])->name('checkout.pay');
+Route::get('/checkout/return', [CheckoutController::class, 'return'])->name('checkout.return');
+Route::get('/checkout/cancel', [CheckoutController::class, 'cancel'])->name('checkout.cancel');
+Route::post('/payments/{gateway}/notify', [CheckoutController::class, 'notify'])->name('payments.notify');
+
+// ── Auth ───────────────────────────────────────────────
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:8,1');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
+    Route::get('/forgot-password', [AuthController::class, 'showForgot'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendReset'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [AuthController::class, 'showReset'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'reset'])->name('password.update');
+});
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', [AuthController::class, 'verifyNotice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verify'])->middleware('signed')->name('verification.verify');
+    Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])->middleware('throttle:3,1')->name('verification.send');
+});
+
+// ── Learning (content access is checked inside the controller: open courses need no login) ──
+Route::get('/courses/{course:slug}/lessons/{lesson:slug}', [LearnController::class, 'lesson'])->name('lessons.show');
+Route::get('/courses/{course:slug}/lessons/{lesson:slug}/topics/{topic:slug}', [LearnController::class, 'topic'])->name('topics.show');
+Route::get('/courses/{course:slug}/quizzes/{quiz}', [LearnController::class, 'quiz'])->name('quizzes.show');
+Route::get('/materials/{type}/{id}/{index}', [LearnController::class, 'material'])->middleware('signed')->name('materials.download');
+
+Route::middleware('auth')->group(function () {
+    Route::post('/courses/{course:slug}/enrol', [CourseController::class, 'enrol'])->name('courses.enrol');
+    Route::post('/courses/{course:slug}/wishlist', [CourseController::class, 'wishlist'])->name('courses.wishlist');
+    Route::post('/courses/{course:slug}/reviews', [CourseController::class, 'review'])->name('courses.review');
+    Route::get('/courses/{course:slug}/resume', [LearnController::class, 'resume'])->name('courses.resume');
+    Route::post('/learn/video-progress', [LearnController::class, 'videoProgress'])->middleware('throttle:120,1')->name('learn.video');
+    Route::post('/lessons/{lesson}/assignment', [LearnController::class, 'uploadAssignment'])->name('assignments.upload');
+    Route::get('/assignments/{assignment}/file', [LearnController::class, 'assignmentFile'])->name('assignments.file');
+    Route::post('/protection/log', [MiscController::class, 'protectionLog'])->middleware('throttle:30,1')->name('protection.log');
+
+    Route::get('/my-learning', [AccountController::class, 'dashboard'])->name('my-learning');
+    Route::get('/my-learning/certificates', [AccountController::class, 'certificates'])->name('my-learning.certificates');
+    Route::get('/my-learning/cpd', [AccountController::class, 'cpd'])->name('my-learning.cpd');
+    Route::get('/my-learning/cpd/record.pdf', [AccountController::class, 'cpdPdf'])->name('my-learning.cpd-pdf');
+    Route::get('/my-learning/orders', [AccountController::class, 'orders'])->name('my-learning.orders');
+    Route::get('/my-learning/orders/{order:number}', [AccountController::class, 'order'])->name('my-learning.order');
+    Route::get('/my-learning/orders/{order:number}/invoice', [AccountController::class, 'invoice'])->name('orders.invoice');
+    Route::get('/my-learning/notes', [AccountController::class, 'notes'])->name('my-learning.notes');
+    Route::get('/my-learning/saved', [AccountController::class, 'saved'])->name('my-learning.saved');
+    Route::get('/my-learning/achievements', [AccountController::class, 'achievements'])->name('my-learning.achievements');
+    Route::get('/certificates/{certificate:number}/download', [CertificateController::class, 'download'])->name('certificates.download');
+
+    Route::get('/account/profile', [AccountController::class, 'profile'])->name('account.profile');
+    Route::put('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile.update');
+    Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
+    Route::get('/account/privacy', [AccountController::class, 'privacy'])->name('account.privacy');
+    Route::get('/account/privacy/export', [AccountController::class, 'exportData'])->name('account.export');
+    Route::delete('/account', [AccountController::class, 'destroy'])->name('account.destroy');
+
+    Route::get('/gift/{code}', [CheckoutController::class, 'redeemGift'])->name('gift.redeem');
+
+    Route::get('/my-learning/team', [GroupLeaderController::class, 'index'])->name('team.index');
+    Route::get('/my-learning/team/{group}', [GroupLeaderController::class, 'show'])->name('team.show');
+    Route::post('/my-learning/team/{group}/members', [GroupLeaderController::class, 'addMember'])->name('team.members.add');
+    Route::delete('/my-learning/team/{group}/members/{user}', [GroupLeaderController::class, 'removeMember'])->name('team.members.remove');
+    Route::get('/my-learning/team/{group}/export', [GroupLeaderController::class, 'export'])->name('team.export');
+
+    Route::post('/impersonate/stop', [MiscController::class, 'stopImpersonating'])->name('impersonate.stop');
+});
+Route::get('/admin/impersonate/{user}', [MiscController::class, 'impersonate'])->middleware(['auth', 'role:admin'])->name('impersonate.start');
+
+// ── Visual page builder (GrapesJS) ────────────────────────
+Route::prefix('admin/builder')->middleware(['auth', 'role:admin|editor'])->name('builder.')->group(function () {
+    Route::get('/dynamic-preview', [\App\Http\Controllers\Admin\BuilderController::class, 'dynamic'])->name('dynamic');
+    Route::post('/upload', [\App\Http\Controllers\Admin\BuilderController::class, 'upload'])->name('upload');
+    Route::get('/{type}/{id}', [\App\Http\Controllers\Admin\BuilderController::class, 'edit'])->whereIn('type', ['page', 'template', 'block'])->whereNumber('id')->name('edit');
+    Route::post('/{type}/{id}', [\App\Http\Controllers\Admin\BuilderController::class, 'save'])->whereIn('type', ['page', 'template', 'block'])->whereNumber('id')->name('save');
+    Route::post('/{type}/{id}/restore/{revision}', [\App\Http\Controllers\Admin\BuilderController::class, 'restore'])->name('restore');
+});
+
+// Named alias used by menus and the header CTA
+Route::get('/contact-us', [PageController::class, 'contact'])->name('contact');
+
+// ── Builder pages: catch-all (must stay last) ─────────────
+Route::get('/{path}', [PageController::class, 'show'])->where('path', '^(?!admin|livewire|storage|build|api).*$')->name('pages.show');

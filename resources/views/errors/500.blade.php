@@ -1,0 +1,4 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Something went wrong – ACPM Training Hub</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#012D6B;color:#fff;font-family:'Open Sans',system-ui,sans-serif;padding:24px}.w{max-width:620px}h1{font-family:'Source Sans 3',sans-serif;font-weight:600;font-size:44px;line-height:1.1;margin:12px 0}p{color:#D5DEEA;font-size:18px}a{display:inline-block;margin-top:16px;padding:16px 28px;background:#A29061;color:#12263F;font-weight:600;text-decoration:none}</style></head>
+<body><div class="w"><p style="font-size:13px;letter-spacing:1.2px;color:#E2D6B4;font-weight:600">ERROR 500</p><h1>Something went wrong on our side.</h1><p>Our team has been notified. Please try again in a few minutes.</p><a href="/">Back to the Training Hub</a></div></body></html>
