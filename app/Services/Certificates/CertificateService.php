@@ -90,6 +90,7 @@ class CertificateService
             'recipient_name' => $certificate->recipient_name,
             'course_title' => $certificate->course_title,
             'issued_date' => 'Completed '.$certificate->issued_at->format('j F Y'),
+            'completed_date' => $certificate->issued_at->format('j F Y'),
             'cpd_credits' => rtrim(rtrim(number_format($certificate->cpd_credits, 2), '0'), '.').' CPD credits',
             'number' => 'Certificate no. '.$certificate->number,
             'verify_url' => 'Verify at '.$verifyUrl,

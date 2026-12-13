@@ -40,7 +40,7 @@
                 @if($course->duration_label)
                     <span class="flex items-center gap-2"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></svg>{{ $course->duration_label }}</span>
                 @endif
-                <span class="flex items-center gap-2"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 2.5 12.3 7l5 .7-3.6 3.5.9 5-4.6-2.4-4.6 2.4.9-5L2.7 7.7l5-.7z"/></svg>{{ $course->cpd_label }}</span>
+                @if($course->cpd_credits > 0)<span class="flex items-center gap-2"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 2.5 12.3 7l5 .7-3.6 3.5.9 5-4.6-2.4-4.6 2.4.9-5L2.7 7.7l5-.7z"/></svg>{{ $course->cpd_label }}</span>@endif
                 <span class="flex items-center gap-2"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="4" width="15" height="10" rx="1.5"/><path d="M7 17.5h6"/></svg>{{ $course->format_label }}</span>
                 @if($course->certificate_enabled)
                     <span class="flex items-center gap-2"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10.5 8 14.5 16 5.5"/></svg>PrivySeal certificate</span>

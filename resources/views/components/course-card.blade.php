@@ -23,9 +23,10 @@
     <div class="@container p-[22px] flex flex-col gap-3.5 flex-1">
         <p class="m-0 font-semibold text-[18px] leading-[1.35]">{{ $course->title }}</p>
         <p class="m-0 flex flex-wrap gap-x-3.5 gap-y-1.5 text-[14px] text-acpm-muted">
-            <span>{{ $course->cpd_label }}</span>
-            @if($course->duration_label)<span aria-hidden="true">·</span><span>{{ $course->duration_label }}</span>@endif
-            @if($rating)<span aria-hidden="true">·</span><span class="text-acpm-ink"><span class="text-acpm-gold">★</span> {{ number_format($rating, 1) }}</span>@endif
+            @php $metaParts = 0; @endphp
+            @if($course->cpd_credits > 0)<span>{{ $course->cpd_label }}</span>@php $metaParts++; @endphp @endif
+            @if($course->duration_label)@if($metaParts)<span aria-hidden="true">·</span>@endif<span>{{ $course->duration_label }}</span>@php $metaParts++; @endphp @endif
+            @if($rating)@if($metaParts)<span aria-hidden="true">·</span>@endif<span class="text-acpm-ink"><span class="text-acpm-gold">★</span> {{ number_format($rating, 1) }}</span>@endif
         </p>
         <div class="mt-auto pt-3.5 border-t border-acpm-line flex flex-col items-start gap-1 @[16rem]:flex-row @[16rem]:justify-between @[16rem]:items-center @[16rem]:gap-3">
             <span class="font-bold text-[17px] whitespace-nowrap">

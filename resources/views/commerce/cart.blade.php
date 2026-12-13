@@ -24,7 +24,7 @@
                             <div class="flex-1 min-w-[200px] flex flex-col gap-1">
                                 <p class="m-0 font-semibold text-[17px]">{{ $p->name }}</p>
                                 <p class="m-0 text-[14px] text-acpm-muted">
-                                    {{ \App\Models\Product::TYPES[$p->type] ?? '' }}@if($course) · {{ $course->cpd_label }}@endif
+                                    {{ \App\Models\Product::TYPES[$p->type] ?? '' }}@if($course && $course->cpd_credits > 0) · {{ $course->cpd_label }}@endif
                                     @if($item->quantity > 1) · <strong class="text-acpm-ink">Team purchase: you will receive {{ $item->quantity }} seats to assign</strong>@endif
                                 </p>
                                 <div class="flex flex-wrap items-center gap-4 pt-1 text-[14px]">

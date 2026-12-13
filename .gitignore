@@ -25,3 +25,7 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Client data exports (contain personal data) - never commit
+*.WordPress.*.xml
+/imports/

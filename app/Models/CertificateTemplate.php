@@ -14,6 +14,7 @@ class CertificateTemplate extends Model
         'recipient_name' => 'Learner name',
         'course_title' => 'Programme title',
         'issued_date' => 'Completion date',
+        'completed_date' => 'Completion date (date only)',
         'cpd_credits' => 'CPD credits',
         'number' => 'Certificate number',
         'qr' => 'QR verify code',
