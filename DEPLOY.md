@@ -51,6 +51,8 @@ If Terminal isn't listed in cPanel:
 - WHM → **Feature Manager** → **Edit** the feature list used by the account's package → tick **Terminal** → Save.
 - Alternatively, connect from your laptop with PowerShell: `ssh acptrnhb@41.76.213.91` and the cPanel password.
 
+Each time you open a new Terminal, first run `alias php=/opt/cpanel/ea-php83/root/usr/bin/php` and `cd ~/acpm-lms` (the server's default `php` may be an older version).
+
 ### 3.1 Get the code
 
 ```bash
@@ -146,7 +148,7 @@ php artisan filament:optimize
 3. Run AutoSSL for the account again (Phase 1, step 2).
 4. Open `https://new.acpmtraininghub.com`, log in at `/admin` with `ADMIN_EMAIL` / `ADMIN_PASSWORD`, and check the courses, a lesson and a certificate preview.
 
-## Phase 4: Switch the main domain (a few minutes of downtime)
+## Phase 4: Switch the main domain (under a minute of downtime)
 
 The main domain serves whatever is in `public_html`. The switch renames the WordPress folder and puts a shortcut (symlink) to the LMS in its place.
 
