@@ -4,7 +4,7 @@ How to replace the old WordPress site on `acpmtraininghub.com` with this LMS on 
 
 The old site keeps running on the main domain until Phase 4, and the copy on `old.acpmtraininghub.com` is never touched. Downtime is a few minutes in Phase 4, and Phase 4 can be undone in one step.
 
-Throughout, replace `CPANELUSER` with the cPanel username of the account that owns acpmtraininghub.com (WHM → **List Accounts**).
+The cPanel account that owns acpmtraininghub.com is `acptrnhb` (home folder `/home/acptrnhb`). Every username, path and database name below already uses it.
 
 **Time needed:** about 1–2 hours. Do Phase 4 at a quiet time.
 
@@ -15,7 +15,7 @@ Throughout, replace `CPANELUSER` with the cPanel username of the account that ow
 ## Phase 1: Safety nets
 
 1. **Full backup of the account.** WHM → List Accounts → click the cPanel icon for the account → **Backup** → **Download a Full Account Backup** → Generate Backup. Download the file to your PC when it's ready and keep it.
-2. **HTTPS for the old site.** WHM → **SSL/TLS** → **Manage AutoSSL** → **Manage Users** → find `CPANELUSER` → **Check**. Wait a few minutes, then open `https://old.acpmtraininghub.com` and confirm the padlock shows. The course import downloads files from there, so this must work.
+2. **HTTPS for the old site.** WHM → **SSL/TLS** → **Manage AutoSSL** → **Manage Users** → find `acptrnhb` → **Check**. Wait a few minutes, then open `https://old.acpmtraininghub.com` and confirm the padlock shows. The course import downloads files from there, so this must work. "Validated via HTTP-based Domain Control Validation" in cPanel → **SSL/TLS Status** only means the check passed: the certificate is installed when AutoSSL next runs, so click **Run AutoSSL** at the top of that page. The `*.old.acpmtraininghub.com` wildcard failing is harmless and can be ignored.
 3. **Hide the old site from Google** (optional). In the old site's WordPress admin: Settings → Reading → tick **Discourage search engines from indexing this site**.
 
 ## Phase 2: Prepare the server
@@ -29,10 +29,10 @@ Throughout, replace `CPANELUSER` with the cPanel username of the account that ow
    - `upload_max_filesize = 128M`
    - `post_max_size = 128M`
    - `max_execution_time = 300`
-3. **Shell access for the account.** WHM → **Manage Shell Access** → `CPANELUSER` → **Normal Shell**.
+3. **Shell access for the account.** WHM → **Manage Shell Access** → `acptrnhb` → **Normal Shell**.
 4. **Database.** In the account's cPanel → **MySQL® Database Wizard**:
-   - Database name: `acpmlms` (cPanel saves it as `CPANELUSER_acpmlms`).
-   - User: `acpmlms` (saved as `CPANELUSER_acpmlms`), with a strong password. Save the password.
+   - Database name: `acpmlms` (cPanel saves it as `acptrnhb_acpmlms`).
+   - User: `acpmlms` (saved as `acptrnhb_acpmlms`), with a strong password. Save the password.
    - Privileges: **ALL PRIVILEGES**.
 5. **Email delivery.** The site sends emails (password resets, certificates, reminders) through the server. In cPanel → **Email Deliverability**, find acpmtraininghub.com. cPanel will warn that the records aren't valid, because your DNS lives at Domains.co.za. Copy the two records it suggests into Domains.co.za's DNS manager:
    - **DKIM**: a TXT record named `default._domainkey`.
@@ -40,7 +40,7 @@ Throughout, replace `CPANELUSER` with the cPanel username of the account that ow
 
 ## Phase 3: Install the LMS (the old site is still live)
 
-Open a terminal as the account: cPanel → **Advanced** → **Terminal**. Or WHM → **Terminal**, then run `su - CPANELUSER`.
+Open a terminal as the account: cPanel → **Advanced** → **Terminal**. Or WHM → **Terminal**, then run `su - acptrnhb`.
 
 ### 3.1 Get the code
 
@@ -80,8 +80,8 @@ LOG_LEVEL=warning
 DB_CONNECTION=mysql
 DB_HOST=localhost
 DB_PORT=3306
-DB_DATABASE=CPANELUSER_acpmlms
-DB_USERNAME=CPANELUSER_acpmlms
+DB_DATABASE=acptrnhb_acpmlms
+DB_USERNAME=acptrnhb_acpmlms
 DB_PASSWORD="the database password from Phase 2"
 
 SESSION_SECURE_COOKIE=true
@@ -108,7 +108,7 @@ This creates the tables, your admin account, the settings, menus, programme cate
 
 ### 3.4 Import the courses
 
-1. Upload `acpmtraininghub.WordPress.2026-12-13.xml` with File Manager into `/home/CPANELUSER/` (the home folder, **not** `public_html`).
+1. Upload `acpmtraininghub.WordPress.2026-12-13.xml` with File Manager into `/home/acptrnhb/` (the home folder, **not** `public_html`).
 2. Run:
 
 ```bash
@@ -140,7 +140,7 @@ php artisan filament:optimize
 In WHM → **Terminal** (as root):
 
 ```bash
-U=CPANELUSER
+U=acptrnhb
 D=/var/cpanel/userdata/$U
 
 # Keep copies so this can be undone
@@ -162,7 +162,7 @@ Open `https://acpmtraininghub.com` (use a private window). You should see the ne
 **To undo:**
 
 ```bash
-U=CPANELUSER
+U=acptrnhb
 cp /root/acpmtraininghub.com.docroot-backup     /var/cpanel/userdata/$U/acpmtraininghub.com
 cp /root/acpmtraininghub.com_SSL.docroot-backup /var/cpanel/userdata/$U/acpmtraininghub.com_SSL
 rm -f /var/cpanel/userdata/$U/acpmtraininghub.com*.cache
@@ -174,7 +174,7 @@ rm -f /var/cpanel/userdata/$U/acpmtraininghub.com*.cache
 1. **Cron job** (required: certificates, emails and reminders depend on it). cPanel → **Cron Jobs** → Common Settings: **Once Per Minute**. Command:
 
    ```
-   cd /home/CPANELUSER/acpm-lms && /opt/cpanel/ea-php83/root/usr/bin/php artisan schedule:run >> /dev/null 2>&1
+   cd /home/acptrnhb/acpm-lms && /opt/cpanel/ea-php83/root/usr/bin/php artisan schedule:run >> /dev/null 2>&1
    ```
 
 2. **Remove the admin password from `.env`.** Delete the `ADMIN_PASSWORD` line now that the account exists (it is never used again), then run `php artisan optimize`.
