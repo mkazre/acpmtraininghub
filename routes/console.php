@@ -15,3 +15,7 @@ Schedule::command('acpm:cart-reminders')->hourly()->withoutOverlapping();
 Schedule::command('backup:clean')->dailyAt('01:30');
 Schedule::command('backup:run')->dailyAt('02:00')->withoutOverlapping();
 Schedule::command('model:prune')->daily();
+
+// Queued work (certificates, emails, webhooks). Shared hosting has no long-running worker,
+// so the scheduler starts one each minute that exits once the queue is empty.
+Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3')->everyMinute()->withoutOverlapping()->runInBackground();

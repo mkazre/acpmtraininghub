@@ -33,7 +33,8 @@ class ImportWordPress extends Command
     protected $signature = 'acpm:import-wordpress
         {file : Path to the WordPress export (.xml)}
         {--dry-run : Report what would be imported without changing anything}
-        {--no-download : Skip downloading media (keeps links to the old site)}';
+        {--no-download : Skip downloading media (keeps links to the old site)}
+        {--source-url= : Where the old WordPress site lives now, e.g. https://old.acpmtraininghub.com (files are downloaded from there)}';
 
     protected $description = 'Import LearnDash courses, lessons, quizzes, certificates and media from a WordPress export';
 
@@ -591,6 +592,10 @@ class ImportWordPress extends Command
         $candidates = [$url];
         if (str_contains($path, '/wp-content/uploads/') && ! $this->isOldSiteUpload($url)) {
             $candidates[] = $this->baseUrl.substr($path, strpos($path, '/wp-content/uploads/'));
+        }
+        // Once the new site is on the main domain, the old uploads are fetched from where the old site now lives
+        if (($source = rtrim((string) $this->option('source-url'), '/')) && str_contains($path, '/wp-content/uploads/')) {
+            array_unshift($candidates, $source.substr($path, strpos($path, '/wp-content/uploads/')));
         }
         $name = Str::limit(Str::slug(pathinfo(urldecode($path), PATHINFO_FILENAME)), 120, '').'-'.substr(md5($url), 0, 8).'.'.$ext;
         $target = "$dir/$name";

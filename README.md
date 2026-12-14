@@ -33,6 +33,8 @@ Text in `[square brackets]` is a placeholder for content ACPM supplies. Don't re
 
 ## Production checklist
 
+Full step-by-step instructions for the Afrihost WHM server, including the course import, are in [DEPLOY.md](DEPLOY.md).
+
 - `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `APP_TIMEZONE=Africa/Johannesburg`, MySQL connection, SMTP mail, payment gateway keys.
 - `php artisan migrate --force && php artisan db:seed --force` (demo content is skipped in production).
 - `php artisan optimize && php artisan filament:optimize` after every deploy.
