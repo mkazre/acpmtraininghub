@@ -2,7 +2,7 @@
 
 How to replace the old WordPress site on `acpmtraininghub.com` with this LMS on the Afrihost dedicated server (WHM/cPanel), including the course migration.
 
-The old site keeps running on the main domain until Phase 4, and the copy on `old.acpmtraininghub.com` is never touched. Downtime is a few minutes in Phase 4, and Phase 4 can be undone in one step.
+The old site keeps running on the main domain until Phase 4, and the copy on `old.acpmtraininghub.com` is never touched. Downtime is under a minute in Phase 4, and Phase 4 can be undone in one step. Root access is not needed: everything runs in cPanel and its Terminal.
 
 The cPanel account that owns acpmtraininghub.com is `acptrnhb` (home folder `/home/acptrnhb`). Every username, path and database name below already uses it.
 
@@ -15,7 +15,11 @@ The cPanel account that owns acpmtraininghub.com is `acptrnhb` (home folder `/ho
 ## Phase 1: Safety nets
 
 1. **Full backup of the account.** WHM → List Accounts → click the cPanel icon for the account → **Backup** → **Download a Full Account Backup** → Generate Backup. Download the file to your PC when it's ready and keep it.
-2. **HTTPS for the old site.** WHM → **SSL/TLS** → **Manage AutoSSL** → **Manage Users** → find `acptrnhb` → **Check**. Wait a few minutes, then open `https://old.acpmtraininghub.com` and confirm the padlock shows. The course import downloads files from there, so this must work. "Validated via HTTP-based Domain Control Validation" in cPanel → **SSL/TLS Status** only means the check passed: the certificate is installed when AutoSSL next runs, so click **Run AutoSSL** at the top of that page. The `*.old.acpmtraininghub.com` wildcard failing is harmless and can be ignored.
+2. **HTTPS for the old site** (for visitors of the old site only; going live doesn't depend on it). Either:
+   - **cPanel:** Tools → Security → **SSL/TLS Status** → the **Run AutoSSL** button above the table of domains; or
+   - **WHM:** type "AutoSSL" in the search box (top left) → **Manage AutoSSL** → **Manage Users** tab → search `acptrnhb` → **Check acptrnhb**.
+
+   "Validated via HTTP-based Domain Control Validation" only means the check passed; the certificate is installed when AutoSSL runs. The `*.old.acpmtraininghub.com` wildcard failing is harmless.
 3. **Hide the old site from Google** (optional). In the old site's WordPress admin: Settings → Reading → tick **Discourage search engines from indexing this site**.
 
 ## Phase 2: Prepare the server
@@ -40,7 +44,12 @@ The cPanel account that owns acpmtraininghub.com is `acptrnhb` (home folder `/ho
 
 ## Phase 3: Install the LMS (the old site is still live)
 
-Open a terminal as the account: cPanel → **Advanced** → **Terminal**. Or WHM → **Terminal**, then run `su - acptrnhb`.
+All commands in this guide run in **cPanel's Terminal**: cPanel → Tools → Advanced → **Terminal** (or search "Terminal" in cPanel). No root access is needed.
+
+If Terminal isn't listed in cPanel:
+- check Phase 2, step 3 (Shell Access), then
+- WHM → **Feature Manager** → **Edit** the feature list used by the account's package → tick **Terminal** → Save.
+- Alternatively, connect from your laptop with PowerShell: `ssh acptrnhb@41.76.213.91` and the cPanel password.
 
 ### 3.1 Get the code
 
@@ -108,12 +117,14 @@ This creates the tables, your admin account, the settings, menus, programme cate
 
 ### 3.4 Import the courses
 
-1. Upload `acpmtraininghub.WordPress.2026-12-13.xml` with File Manager into `/home/acptrnhb/` (the home folder, **not** `public_html`).
-2. Run:
+1. Upload `acpmtraininghub.WordPress.2026-12-13.xml` from your laptop with cPanel → File Manager into `/home/acptrnhb/` (the home folder, **not** `public_html`).
+2. Run it **before Phase 4**, while the old site still answers on the main domain, so the files download from there:
 
 ```bash
-php -d memory_limit=1G artisan acpm:import-wordpress ~/acpmtraininghub.WordPress.2026-12-13.xml --source-url=https://old.acpmtraininghub.com
+php -d memory_limit=1G artisan acpm:import-wordpress ~/acpmtraininghub.WordPress.2026-12-13.xml
 ```
+
+If you ever run it after Phase 4, add `--source-url=http://old.acpmtraininghub.com` (or `https://` once old. has its certificate).
 
 It takes a few minutes and downloads about 250 MB of course files from the old site. You should see 22 courses, 21 lessons, 20 quizzes, 173 questions, 21 certificates and 1 group. Three warnings about the "CDOD Digitalization and Temporary Works" draft are expected: those files no longer exist on the old servers.
 
@@ -137,37 +148,34 @@ php artisan filament:optimize
 
 ## Phase 4: Switch the main domain (a few minutes of downtime)
 
-In WHM → **Terminal** (as root):
+The main domain serves whatever is in `public_html`. The switch renames the WordPress folder and puts a shortcut (symlink) to the LMS in its place.
+
+**First, make sure the old. site doesn't live inside `public_html`.** cPanel → **Domains**: look at the Document Root column for `old.acpmtraininghub.com`.
+- If it is **`/old.acpmtraininghub.com`** (or anything outside `public_html`): go ahead.
+- If it is **`/public_html/old`** (inside `public_html`): stop and ask before continuing, because renaming `public_html` would take the old site down too.
+
+In cPanel → **Terminal**:
 
 ```bash
-U=acptrnhb
-D=/var/cpanel/userdata/$U
-
-# Keep copies so this can be undone
-cp $D/acpmtraininghub.com     /root/acpmtraininghub.com.docroot-backup
-cp $D/acpmtraininghub.com_SSL /root/acpmtraininghub.com_SSL.docroot-backup
-
-# Point the main domain at the LMS
-sed -i "s#^documentroot: .*#documentroot: /home/$U/acpm-lms/public#" $D/acpmtraininghub.com $D/acpmtraininghub.com_SSL
-rm -f $D/acpmtraininghub.com.cache $D/acpmtraininghub.com_SSL.cache
-/scripts/updateuserdatacache
-/scripts/rebuildhttpdconf
-/scripts/restartsrv_httpd
+cd ~
+mv public_html public_html_wordpress
+ln -s /home/acptrnhb/acpm-lms/public public_html
+ls -l public_html      # should show: public_html -> /home/acptrnhb/acpm-lms/public
 ```
 
 Then WHM → **MultiPHP Manager** → tick `acpmtraininghub.com` → set PHP to **8.3** → Apply.
 
-Open `https://acpmtraininghub.com` (use a private window). You should see the new site. The old WordPress files stay in `public_html`, untouched.
+Open `https://acpmtraininghub.com` (use a private window). You should see the new site. The old WordPress files are kept, untouched, in `public_html_wordpress`.
 
-**To undo:**
+**To undo** (old site back in seconds):
 
 ```bash
-U=acptrnhb
-cp /root/acpmtraininghub.com.docroot-backup     /var/cpanel/userdata/$U/acpmtraininghub.com
-cp /root/acpmtraininghub.com_SSL.docroot-backup /var/cpanel/userdata/$U/acpmtraininghub.com_SSL
-rm -f /var/cpanel/userdata/$U/acpmtraininghub.com*.cache
-/scripts/updateuserdatacache && /scripts/rebuildhttpdconf && /scripts/restartsrv_httpd
+cd ~
+rm public_html
+mv public_html_wordpress public_html
 ```
+
+and set the domain's PHP version back in MultiPHP Manager if WordPress needs the old one.
 
 ## Phase 5: After going live
 
@@ -186,7 +194,7 @@ rm -f /var/cpanel/userdata/$U/acpmtraininghub.com*.cache
 5. **Settings.** `/admin` → Settings: check the contact details, social links and the announcement bar.
 6. **Old links.** LearnDash course links (`/courses/…`) keep working. Other old addresses can be sent to new pages in `/admin` → Redirects.
 7. **Google.** In Google Search Console, submit `https://acpmtraininghub.com/sitemap.xml`.
-8. **Clean-up after about 30 days.** Once you're happy, delete the old WordPress files in `public_html` and the `new.` subdomain. The full backup from Phase 1 remains your copy.
+8. **Clean-up after about 30 days.** Once you're happy, delete the `public_html_wordpress` folder and the `new.` subdomain. The full backup from Phase 1 remains your copy.
 
 ## Updating the site later
 
