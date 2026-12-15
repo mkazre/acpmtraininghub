@@ -89,7 +89,8 @@ class AuthController extends Controller
             'phone' => $data['phone'] ?? null,
             'membership_grade' => $data['membership_grade'] ?? null,
             'member_no' => $data['member_no'] ?? null,
-            'is_member' => ! empty($data['member_no']),
+            // Once Glue Up confirms memberships, typing a member number is no longer enough for member prices
+            'is_member' => ! empty($data['member_no']) && ! setting('glueup_sync_members', false),
             'password' => Hash::make($data['password']),
             'marketing_opt_in' => (bool) ($data['marketing_opt_in'] ?? false),
         ]);
@@ -164,6 +165,9 @@ class AuthController extends Controller
         if (! $user->hasVerifiedEmail()) {
             $user->markEmailAsVerified();
             event(new Verified($user));
+        }
+        if (setting('glueup_sync_members', false)) {
+            rescue(fn () => app(\App\Services\GlueUp\GlueUpSync::class)->link($user));
         }
 
         return redirect()->route('my-learning')->with('success', 'Thank you, your email address is verified.');

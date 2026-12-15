@@ -139,7 +139,7 @@
             <div class="bg-acpm-gold text-acpm-ink p-7 flex flex-col gap-3">
                 <p class="m-0 text-[13px] font-bold tracking-[1px]">{{ now()->year }} MEMBERSHIP</p>
                 <p class="m-0 font-heading text-[22px] font-semibold leading-[1.25]">Status: {{ ucfirst($membership) }}</p>
-                <a href="{{ config('services.glueup.renewal_url') }}" target="_blank" rel="noopener" class="btn btn-ink btn-sm">Pay renewal</a>
+                <a href="{{ route('membership.renew') }}" target="_blank" rel="noopener" class="btn btn-ink btn-sm">Pay renewal</a>
             </div>
 
             <div class="card p-7 flex flex-col gap-3">

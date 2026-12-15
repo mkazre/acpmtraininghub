@@ -15,6 +15,7 @@
         </div>
         <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" name="remember" class="check"> Keep me signed in</label>
         <button class="btn btn-primary w-full">Log in</button>
+        @if(setting('glueup_sign_in', false))<a href="{{ route('glueup.login') }}" class="btn btn-outline w-full">Log in with Glue Up</a>@endif
         <p class="m-0 text-center text-[15px] text-acpm-muted">New to the Training Hub? <a href="{{ route('register') }}" class="font-semibold">Create an account</a></p>
         <p class="m-0 text-center text-[13px] text-acpm-muted">Existing acpmtraininghub.com members can log in with their current email and password.</p>
     </form>

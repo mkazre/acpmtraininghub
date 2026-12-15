@@ -7,6 +7,7 @@ use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\FormController;
+use App\Http\Controllers\GlueUpController;
 use App\Http\Controllers\GroupLeaderController;
 use App\Http\Controllers\InsightController;
 use App\Http\Controllers\LearnController;
@@ -34,6 +35,10 @@ Route::get('/verify', [CertificateController::class, 'lookup'])->name('certifica
 Route::get('/verify/{number}', [CertificateController::class, 'verify'])->name('certificates.verify');
 
 Route::post('/forms/{form:slug}', [FormController::class, 'submit'])->middleware('throttle:10,1')->name('forms.submit');
+
+Route::get('/events', [GlueUpController::class, 'events'])->name('events.index');
+Route::get('/events/{event:event_id}/register', [GlueUpController::class, 'registerForEvent'])->middleware('throttle:30,1')->name('events.register');
+Route::get('/membership/renew', [GlueUpController::class, 'renew'])->middleware('throttle:30,1')->name('membership.renew');
 
 Route::get('/sessions/{session}/calendar.ics', [MiscController::class, 'sessionIcs'])->name('sessions.ics');
 Route::get('/calendar/{token}.ics', [MiscController::class, 'calendarFeed'])->name('calendar.feed');
@@ -63,6 +68,8 @@ Route::post('/payments/{gateway}/notify', [CheckoutController::class, 'notify'])
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:8,1');
+    Route::get('/login/glue-up', [GlueUpController::class, 'showSignIn'])->name('glueup.login');
+    Route::post('/login/glue-up', [GlueUpController::class, 'signIn'])->middleware('throttle:6,1');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
     Route::get('/forgot-password', [AuthController::class, 'showForgot'])->name('password.request');

@@ -51,6 +51,8 @@ return [
     ],
 
     'glueup' => [
+        'base_url' => env('GLUEUP_BASE_URL', 'https://api-services.glueup.com/v2'),
+        'portal_url' => env('GLUEUP_PORTAL_URL', 'https://acpm.glueup.com'),
         'renewal_url' => env('GLUEUP_RENEWAL_URL', 'https://acpm.glueup.com/'),
     ],
 

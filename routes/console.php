@@ -12,6 +12,8 @@ Schedule::command('acpm:access-expiry')->dailyAt('07:15')->withoutOverlapping();
 Schedule::command('acpm:nudge-inactive')->weeklyOn(2, '09:00')->withoutOverlapping(); // Tuesdays
 Schedule::command('acpm:cart-reminders')->hourly()->withoutOverlapping();
 
+Schedule::command('acpm:glueup-sync')->hourlyAt(20)->withoutOverlapping();
+
 Schedule::command('backup:clean')->dailyAt('01:30');
 Schedule::command('backup:run')->dailyAt('02:00')->withoutOverlapping();
 Schedule::command('model:prune')->daily();

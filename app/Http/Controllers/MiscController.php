@@ -73,6 +73,9 @@ class MiscController extends Controller
             $map = Sitemap::create()->add(Url::create(route('home'))->setPriority(1.0))
                 ->add(Url::create(route('catalogue'))->setPriority(0.9))
                 ->add(Url::create(route('insights.index'))->setPriority(0.7));
+            if (setting('glueup_sync_events', false)) {
+                $map->add(Url::create(route('events.index'))->setPriority(0.8));
+            }
             Page::published()->where('noindex', false)->where('slug', '!=', 'home')->get()->each(fn ($p) => $map->add(Url::create($p->url)->setLastModificationDate($p->updated_at)));
             CourseCategory::all()->each(fn ($c) => $map->add(Url::create(route('catalogue.category', $c))));
             Course::published()->get()->each(fn ($c) => $map->add(Url::create(route('courses.show', $c))->setLastModificationDate($c->updated_at)->setPriority(0.8)));
