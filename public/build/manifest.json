@@ -1,6 +1,59 @@
 {
+  "_jszip.min-DrA9orpK.js": {
+    "file": "assets/jszip.min-DrA9orpK.js",
+    "name": "jszip.min"
+  },
+  "node_modules/@aiden0z/pptx-renderer/dist/aiden0z-pptx-renderer.es.js": {
+    "file": "assets/aiden0z-pptx-renderer.es-DfJAHSL0.js",
+    "name": "aiden0z-pptx-renderer.es",
+    "src": "node_modules/@aiden0z/pptx-renderer/dist/aiden0z-pptx-renderer.es.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_jszip.min-DrA9orpK.js"
+    ]
+  },
+  "node_modules/docx-preview/dist/docx-preview.mjs": {
+    "file": "assets/docx-preview-CyytIKHe.js",
+    "name": "docx-preview",
+    "src": "node_modules/docx-preview/dist/docx-preview.mjs",
+    "isDynamicEntry": true,
+    "imports": [
+      "_jszip.min-DrA9orpK.js"
+    ]
+  },
+  "node_modules/modern-screenshot/dist/index.mjs": {
+    "file": "assets/dist-DnR8HISm.js",
+    "name": "dist",
+    "src": "node_modules/modern-screenshot/dist/index.mjs",
+    "isDynamicEntry": true
+  },
+  "node_modules/pdfjs-dist/legacy/build/pdf.min.mjs": {
+    "file": "assets/pdf.min-BF10Kdvk.js",
+    "name": "pdf.min",
+    "src": "node_modules/pdfjs-dist/legacy/build/pdf.min.mjs",
+    "isDynamicEntry": true
+  },
+  "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs": {
+    "file": "assets/pdf.worker.min-B5Yc7dP4.js",
+    "src": "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs"
+  },
+  "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs?url": {
+    "file": "assets/pdf.worker.min-C0uHNUTX.js",
+    "name": "pdf.worker.min",
+    "src": "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs?url",
+    "isDynamicEntry": true,
+    "assets": [
+      "assets/pdf.worker.min-B5Yc7dP4.js"
+    ]
+  },
+  "node_modules/xlsx/xlsx.mjs": {
+    "file": "assets/xlsx-YQ4lDkt_.js",
+    "name": "xlsx",
+    "src": "node_modules/xlsx/xlsx.mjs",
+    "isDynamicEntry": true
+  },
   "resources/css/app.css": {
-    "file": "assets/app-oo7GIStu.css",
+    "file": "assets/app-Cx2Cj_nq.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -13,5 +66,26 @@
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true
+  },
+  "resources/js/flipbook.js": {
+    "file": "assets/flipbook-B2xcL076.js",
+    "name": "flipbook",
+    "src": "resources/js/flipbook.js",
+    "isEntry": true
+  },
+  "resources/js/material-converter.js": {
+    "file": "assets/material-converter-B39OjsvN.js",
+    "name": "material-converter",
+    "src": "resources/js/material-converter.js",
+    "isEntry": true,
+    "dynamicImports": [
+      "node_modules/modern-screenshot/dist/index.mjs",
+      "node_modules/pdfjs-dist/legacy/build/pdf.min.mjs",
+      "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs?url",
+      "node_modules/@aiden0z/pptx-renderer/dist/aiden0z-pptx-renderer.es.js",
+      "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs?url",
+      "node_modules/docx-preview/dist/docx-preview.mjs",
+      "node_modules/xlsx/xlsx.mjs"
+    ]
   }
 }

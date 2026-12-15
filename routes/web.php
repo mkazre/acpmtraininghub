@@ -10,6 +10,7 @@ use App\Http\Controllers\FormController;
 use App\Http\Controllers\GroupLeaderController;
 use App\Http\Controllers\InsightController;
 use App\Http\Controllers\LearnController;
+use App\Http\Controllers\MaterialViewController;
 use App\Http\Controllers\MiscController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\SearchController;
@@ -81,6 +82,10 @@ Route::get('/courses/{course:slug}/lessons/{lesson:slug}', [LearnController::cla
 Route::get('/courses/{course:slug}/lessons/{lesson:slug}/topics/{topic:slug}', [LearnController::class, 'topic'])->name('topics.show');
 Route::get('/courses/{course:slug}/quizzes/{quiz}', [LearnController::class, 'quiz'])->name('quizzes.show');
 Route::get('/materials/{type}/{id}/{index}', [LearnController::class, 'material'])->middleware('signed')->name('materials.download');
+Route::middleware('signed')->whereIn('type', ['lesson', 'topic'])->group(function () {
+    Route::get('/materials/{type}/{id}/{index}/view', [MaterialViewController::class, 'manifest'])->whereNumber(['id', 'index'])->name('materials.view');
+    Route::get('/materials/{type}/{id}/{index}/pages/{page}', [MaterialViewController::class, 'page'])->whereNumber(['id', 'index', 'page'])->name('materials.page');
+});
 
 Route::middleware('auth')->group(function () {
     Route::post('/courses/{course:slug}/enrol', [CourseController::class, 'enrol'])->name('courses.enrol');
@@ -122,6 +127,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/impersonate/stop', [MiscController::class, 'stopImpersonating'])->name('impersonate.stop');
 });
 Route::get('/admin/impersonate/{user}', [MiscController::class, 'impersonate'])->middleware(['auth', 'role:admin'])->name('impersonate.start');
+
+// ── Preparing "view online only" materials (staff browser → page images) ──
+Route::prefix('admin/material-pages')->middleware(['auth', 'role:admin|editor|facilitator'])->name('material-pages.')->group(function () {
+    Route::post('/next', [\App\Http\Controllers\Admin\MaterialPagesController::class, 'next'])->name('next');
+    Route::get('/{key}/source', [\App\Http\Controllers\Admin\MaterialPagesController::class, 'source'])->name('source');
+    Route::post('/{key}/pages/{page}', [\App\Http\Controllers\Admin\MaterialPagesController::class, 'store'])->whereNumber('page')->name('store');
+    Route::post('/{key}/finish', [\App\Http\Controllers\Admin\MaterialPagesController::class, 'finish'])->name('finish');
+    Route::post('/{key}/fail', [\App\Http\Controllers\Admin\MaterialPagesController::class, 'fail'])->name('fail');
+});
 
 // ── Visual page builder (GrapesJS) ────────────────────────
 Route::prefix('admin/builder')->middleware(['auth', 'role:admin|editor'])->name('builder.')->group(function () {

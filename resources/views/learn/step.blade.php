@@ -128,10 +128,23 @@
                                 <div class="prose-acpm relative" data-protect data-watermark>{!! $step->body !!}</div>
                             @endif
 
-                            @if($materials->isNotEmpty())
+                            @php([$viewOnly, $downloads] = $materials->partition('view_only'))
+                            @if($viewOnly->isNotEmpty())
+                                <div class="flex flex-col gap-3">
+                                    <div class="flex flex-col gap-1">
+                                        <p class="eyebrow !tracking-[1px]">READ ONLINE</p>
+                                        <p class="m-0 text-[14px] text-acpm-muted">These materials are for viewing on this site only.</p>
+                                    </div>
+                                    @foreach($viewOnly as $m)
+                                        <x-flipbook :name="$m['name']" :url="$m['url']" :open="$viewOnly->count() === 1" />
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            @if($downloads->isNotEmpty())
                                 <div class="flex flex-col gap-3 max-w-[760px]">
                                     <p class="eyebrow !tracking-[1px]">{{ $type === 'topic' ? 'TOPIC' : 'LESSON' }} MATERIALS</p>
-                                    @foreach($materials as $m)
+                                    @foreach($downloads as $m)
                                         <a href="{{ $m['url'] }}" class="flex justify-between items-center gap-4 px-5 py-4 border border-acpm-line text-acpm-ink no-underline hover:border-acpm-ink">
                                             <span class="flex items-center gap-3 min-w-0">
                                                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#4A5A6E" stroke-width="1.8" class="shrink-0"><path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5"/></svg>

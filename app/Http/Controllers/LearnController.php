@@ -11,6 +11,7 @@ use App\Models\Topic;
 use App\Models\User;
 use App\Notifications\LmsNotification;
 use App\Services\EnrolmentService;
+use App\Services\MaterialPages;
 use App\Services\ProgressService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -91,11 +92,19 @@ class LearnController extends Controller
         $prev = $index > 0 ? $steps[$index - 1] : null;
         $next = $index !== false && $index < $steps->count() - 1 ? $steps[$index + 1] : null;
 
-        $materials = collect($current->materials ?? [])->values()->map(fn ($m, $i) => [
-            'name' => $m['name'] ?? basename($m['path'] ?? 'File'),
-            'size' => isset($m['path']) && Storage::disk('local')->exists($m['path']) ? Storage::disk('local')->size($m['path']) : null,
-            'url' => URL::temporarySignedRoute('materials.download', now()->addMinutes(30), ['type' => $current->stepType(), 'id' => $current->id, 'index' => $i]),
-        ]);
+        $materials = collect($current->materials ?? [])->values()->map(function ($m, $i) use ($current, $user) {
+            $params = ['type' => $current->stepType(), 'id' => $current->id, 'index' => $i];
+            $viewOnly = MaterialPages::isViewOnly($m);
+
+            return [
+                'name' => $m['name'] ?? basename($m['path'] ?? 'File'),
+                'view_only' => $viewOnly,
+                'size' => ! $viewOnly && isset($m['path']) && Storage::disk('local')->exists($m['path']) ? Storage::disk('local')->size($m['path']) : null,
+                'url' => $viewOnly
+                    ? URL::temporarySignedRoute('materials.view', now()->addHours(12), $params + ['u' => (int) $user?->id, 'k' => MaterialPages::key($m['path'] ?? '')])
+                    : URL::temporarySignedRoute('materials.download', now()->addMinutes(30), $params),
+            ];
+        });
 
         return view('learn.step', [
             'course' => $course,
@@ -155,7 +164,8 @@ class LearnController extends Controller
         $course = $step->getCourse();
         abort_unless($this->enrolments->canAccess($request->user(), $course), 403);
 
-        $m = ($step->materials ?? [])[$index] ?? abort(404);
+        $m = array_values($step->materials ?? [])[$index] ?? abort(404);
+        abort_if(MaterialPages::isViewOnly($m), 403, 'This material can only be viewed online.');
         $path = $m['path'] ?? abort(404);
         ContentAccessLog::record('material_download', $course->slug.' / '.($m['name'] ?? $path));
 

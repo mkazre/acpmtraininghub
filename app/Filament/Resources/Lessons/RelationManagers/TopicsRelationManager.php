@@ -28,7 +28,7 @@ class TopicsRelationManager extends RelationManager
             TextInput::make('timer_seconds')->label('Minimum time (seconds)')->numeric(),
             Fields::richBody('body', 'Topic content'),
             Section::make('Video')->columns(2)->columnSpanFull()->schema(array_values(array_filter(LessonResource::videoFields(), fn ($f) => $f->getName() !== 'video_duration_seconds'))),
-            Section::make('Materials')->columnSpanFull()->schema([LessonResource::materials()]),
+            LessonResource::materialsSection()->columnSpanFull(),
         ]);
     }
 

@@ -30,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Livewire stops every upload above 12 MB by default, below what our file fields allow (50 MB)
+        config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:51200'], 'livewire.temporary_file_upload.max_upload_time' => 15]);
+
         Paginator::defaultView('components.pagination');
 
         // Admins can do everything

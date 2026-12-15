@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Lessons;
 
+use App\Filament\Concerns\UsesIdInRecordUrls;
 use App\Filament\Resources\Lessons\Pages\CreateLesson;
 use App\Filament\Resources\Lessons\Pages\EditLesson;
 use App\Filament\Resources\Lessons\Pages\ListLessons;
@@ -9,7 +10,9 @@ use App\Filament\Resources\Lessons\RelationManagers\TopicsRelationManager;
 use App\Filament\Support\Fields;
 use App\Models\CourseSection;
 use App\Models\Lesson;
+use App\Services\MaterialPages;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -22,15 +25,19 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Http\UploadedFile;
 
 class LessonResource extends Resource
 {
+    use UsesIdInRecordUrls;
+
     protected static ?string $model = Lesson::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPlayCircle;
@@ -51,8 +58,7 @@ class LessonResource extends Resource
                     Fields::richBody('body', 'Lesson content'),
                 ]),
                 Section::make('Video')->icon(Heroicon::OutlinedVideoCamera)->columns(2)->schema(static::videoFields()),
-                Section::make('Downloadable materials')->icon(Heroicon::OutlinedPaperClip)->description('Stored privately. Learners download through expiring links; PDFs are stamped with their name.')
-                    ->schema([static::materials()]),
+                static::materialsSection(),
                 Section::make('Transcript')->icon(Heroicon::OutlinedChatBubbleBottomCenterText)->collapsible()->collapsed()
                     ->schema([Textarea::make('transcript')->rows(10)->hiddenLabel()->helperText('Shown in the Transcript tab and searchable by learners.')]),
             ]),
@@ -65,7 +71,7 @@ class LessonResource extends Resource
                 ]),
                 Section::make('Completion rules')->icon(Heroicon::OutlinedLockClosed)->schema([
                     TextInput::make('timer_seconds')->label('Minimum time on lesson')->numeric()->minValue(0)->suffix('seconds')->helperText('“Mark complete” unlocks after this countdown.'),
-                    Select::make('drip_type')->label('Drip-feed')->options(['days' => 'X days after enrolment', 'date' => 'On a specific date'])->placeholder('Available immediately')->live(),
+                    Select::make('drip_type')->label('Drip-feed')->options(['none' => 'Available immediately', 'days' => 'X days after enrolment', 'date' => 'On a specific date'])->default('none')->selectablePlaceholder(false)->required()->live(),
                     TextInput::make('drip_value')->label('Days after enrolment')->numeric()->minValue(0)->visible(fn (Get $get) => $get('drip_type') === 'days'),
                     DatePicker::make('drip_value')->label('Available from')->visible(fn (Get $get) => $get('drip_type') === 'date')->native(false),
                 ]),
@@ -88,12 +94,67 @@ class LessonResource extends Resource
         ];
     }
 
+    /** Materials block; its title follows what learners may do with the files. */
+    public static function materialsSection(): Section
+    {
+        $mode = function (Get $get): string {
+            $items = collect($get('materials') ?? []);
+            $viewOnly = $items->filter(fn ($m) => MaterialPages::isViewOnly((array) $m))->count();
+
+            return $viewOnly === 0 ? 'download' : ($viewOnly === $items->count() ? 'view' : 'mixed');
+        };
+        $setAll = fn (bool $on) => function (Get $get, Set $set) use ($on) {
+            $set('materials', collect($get('materials') ?? [])->map(fn ($m) => ['view_only' => $on] + (array) $m)->all());
+        };
+
+        return Section::make(fn (Get $get) => ['download' => 'Downloadable materials', 'view' => 'View online only materials', 'mixed' => 'Lesson materials'][$mode($get)])
+            ->icon(Heroicon::OutlinedPaperClip)
+            ->description(fn (Get $get) => [
+                'download' => 'Stored privately. Learners download through expiring links; PDFs are stamped with their name.',
+                'view' => 'Learners read these on the site as a flipbook. There is no download, and every page shows their name.',
+                'mixed' => 'Some files can be downloaded. Those set to “View online only” open as a flipbook with no download.',
+            ][$mode($get)])
+            ->headerActions([
+                Action::make('allViewOnly')->label('Make all view online only')->icon(Heroicon::OutlinedEye)->link()
+                    ->visible(fn (Get $get) => filled($get('materials')) && $mode($get) !== 'view')->action($setAll(true)),
+                Action::make('allDownload')->label('Allow download for all')->icon(Heroicon::OutlinedArrowDownTray)->link()
+                    ->visible(fn (Get $get) => $mode($get) === 'view')->action($setAll(false)),
+            ])
+            ->schema([static::materials()]);
+    }
+
+    /** Where a view-only file is in its preparation, shown under the switch. */
+    protected static function viewOnlyStatus(Get $get): string
+    {
+        $path = collect((array) $get('path'))->first();
+        if (! $get('view_only')) {
+            return 'Off: learners can download this file.';
+        }
+        $meta = is_string($path) ? app(MaterialPages::class)->meta($path) : ['status' => 'pending'];
+
+        return match ($meta['status']) {
+            'ready' => 'On: ready to view, '.$meta['pages'].' '.str('page')->plural($meta['pages']).'.',
+            'failed' => 'This file could not be prepared. Save it as a PDF and upload that instead.',
+            default => 'On: after you save, the pages are prepared in this browser. Keep the admin panel open until it finishes.',
+        };
+    }
+
     public static function materials(): Repeater
     {
         return Repeater::make('materials')->hiddenLabel()->schema([
             TextInput::make('name')->label('Display name')->required(),
             FileUpload::make('path')->label('File')->disk('local')->directory('materials')->required()->maxSize(51200)
-                ->acceptedFileTypes(['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/zip', 'image/*']),
+                ->helperText('For view online only, a PDF keeps the layout exact. In PowerPoint, Word or Excel: File > Save As > PDF.')
+                ->acceptedFileTypes(['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/zip', 'text/csv', 'image/*']),
+            Toggle::make('view_only')->label('View online only (no download)')->live()->columnSpanFull()
+                ->helperText(fn (Get $get) => static::viewOnlyStatus($get))
+                ->rule(fn (Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                    $file = collect((array) $get('path'))->first();
+                    $name = $file instanceof UploadedFile ? $file->getClientOriginalName() : (string) $file;
+                    if ($value && $name !== '' && ! MaterialPages::viewable($name)) {
+                        $fail('This type of file cannot be shown online. Save it as a PDF (or .pptx, .docx, .xlsx) and upload that, or switch this off.');
+                    }
+                }),
         ])->columns(2)->defaultItems(0)->reorderable()->addActionLabel('Add material')->itemLabel(fn (array $state) => $state['name'] ?? null);
     }
 

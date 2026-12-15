@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Courses;
 
+use App\Filament\Concerns\UsesIdInRecordUrls;
 use App\Filament\Resources\Courses\Pages\CourseBuilder;
 use App\Filament\Resources\Courses\Pages\CreateCourse;
 use App\Filament\Resources\Courses\Pages\EditCourse;
@@ -46,6 +47,8 @@ use Illuminate\Support\Str;
 
 class CourseResource extends Resource
 {
+    use UsesIdInRecordUrls;
+
     protected static ?string $model = Course::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;

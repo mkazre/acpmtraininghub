@@ -51,7 +51,7 @@ class Fields
 
     public static function image(string $name, string $label = 'Image', string $dir = 'images'): FileUpload
     {
-        return FileUpload::make($name)->label($label)->image()->disk('public')->directory($dir)->imageEditor()->maxSize(5120);
+        return FileUpload::make($name)->label($label)->image()->disk('public')->directory($dir)->imageEditor()->maxSize(10240);
     }
 
     public static function richBody(string $name = 'body', string $label = 'Content'): RichEditor

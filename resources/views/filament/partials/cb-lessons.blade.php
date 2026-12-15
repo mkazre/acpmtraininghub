@@ -8,7 +8,7 @@
                 <input class="cb-title" value="{{ $l->title }}" x-on:change="$wire.renameLesson({{ $l->id }}, $event.target.value)" aria-label="Lesson title">
                 <span class="cb-meta">
                     @if($l->is_preview)<span class="cb-chip gold">Preview</span>@endif
-                    @if($l->drip_type)<span class="cb-chip">Drip</span>@endif
+                    @if($l->drip_type !== 'none')<span class="cb-chip">Drip</span>@endif
                     @if($l->assignment_enabled)<span class="cb-chip">Assignment</span>@endif
                     @if($l->timer_seconds)<span class="cb-chip">Timer</span>@endif
                     {{ $l->duration_label }}

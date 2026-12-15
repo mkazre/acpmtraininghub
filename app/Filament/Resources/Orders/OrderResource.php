@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Orders;
 
+use App\Filament\Concerns\UsesIdInRecordUrls;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Support\Fields;
@@ -30,6 +31,8 @@ use Illuminate\Support\Facades\Storage;
 
 class OrderResource extends Resource
 {
+    use UsesIdInRecordUrls;
+
     protected static ?string $model = Order::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;

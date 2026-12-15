@@ -76,6 +76,7 @@ class AdminPanelProvider extends PanelProvider
                     ->sort(100),
             ])
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.theme-overrides'))
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => auth()->user()?->hasAnyRole(['admin', 'editor', 'facilitator']) ? view('filament.material-converter') : '')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')

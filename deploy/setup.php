@@ -156,12 +156,16 @@ if (! is_file($keyFile) || strlen(trim(file_get_contents($keyFile))) < 24) {
 }
 $realKey = trim(file_get_contents($keyFile));
 $key = isset($_POST['key']) ? (string) $_POST['key'] : '';
+$tooBig = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+    $tooBig = '<div class="error">That file is larger than this server accepts ('.h(ini_get('post_max_size')).'). Upload the XML with File Manager into <code>acpm-lms/storage/app/private/imports</code>, then click <b>Import courses</b> without choosing a file.</div>';
+}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ! hash_equals($realKey, $key)) {
     if ($key !== '') {
         usleep(800000); // slows down guessing
     }
-    $msg = $key !== '' ? '<div class="error">That setup key is not right.</div>' : '';
+    $msg = $key !== '' ? '<div class="error">That setup key is not right.</div>' : $tooBig;
     page('Enter the setup key', '<section><h1>Set up ACPM Training Hub</h1><p>Enter the setup key you were given with the installation package.</p>'.$msg.'<form method="post"><label for="key">Setup key</label><input type="password" id="key" name="key" autocomplete="off" required autofocus><button>Continue</button></form></section>');
 }
 
@@ -254,7 +258,10 @@ if ($allOk && $action === 'install') {
         $log = '';
         $ok = true;
         $steps = array(
-            array('migrate', array('--force' => true), array()),
+            // First install starts from an empty database, so a half-finished earlier attempt is cleared.
+            file_exists($base.'/storage/app/setup-installed')
+                ? array('migrate', array('--force' => true), array())
+                : array('migrate:fresh', array('--force' => true), array()),
             array('db:seed', array('--force' => true), array('ADMIN_EMAIL' => $email, 'ADMIN_PASSWORD' => $pass)),
         );
         foreach ($steps as $s) {

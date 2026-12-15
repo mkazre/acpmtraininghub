@@ -94,6 +94,10 @@ Open **https://acpmtraininghub.com** in a private window: you should see the new
 
 ## Updating the site later
 
+**Small updates (a zip named `acpm-patch-…`):** upload it to the home folder `/home/acptrnhb`, extract it there, allow it to overwrite, then delete the zip. That is all: the site notices the new `VERSION` file and clears its own caches on the next visit.
+
+**Full packages (these can change the database):**
+
 1. You'll receive a new package and setup key.
 2. In File Manager, delete `acpm-lms/storage/app/setup.lock`.
 3. Upload the zip to the home folder and extract it there. Allow it to overwrite. Your settings (`.env`), uploads and database are not in the package and are kept.
@@ -116,4 +120,7 @@ The package is the repository plus production dependencies. It is built outside 
 - `public/build` is committed.
 - The bridge `deploy/bridge/` goes to `public_html/acpm-setup/`.
 - A random key goes in `acpm-lms/deploy/setup.key` (gitignored).
+- For a patch without database changes, change the text in `VERSION` and zip only the changed files under `acpm-lms/`. `bootstrap/refresh-after-update.php` clears the route, config and view caches when `VERSION` changes.
+- Upload limits are in `public/.user.ini`. MultiPHP INI Editor can overwrite that file.
+- "View online only" materials are turned into page images by the admin's browser (`resources/js/material-converter.js`), so the server needs no LibreOffice or ImageMagick. `public/vendor/pdfjs` holds the fonts and decoders for it, copied from `node_modules/pdfjs-dist`.
 - The tool is `deploy/setup.php`. It boots Laravel's console kernel without web middleware, so it works before the database exists.
