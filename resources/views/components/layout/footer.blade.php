@@ -10,8 +10,7 @@
     <div class="max-w-[1240px] mx-auto px-5 sm:px-10 pt-[72px] pb-8 flex flex-col gap-12">
         <div class="flex flex-wrap gap-x-14 gap-y-10">
             <div class="flex-[2_1_300px] flex flex-col gap-4">
-                <p class="m-0 font-heading font-bold text-[24px] text-white">{{ setting('site_name', 'ACPM Training Hub') }}</p>
-                <p class="m-0 text-[13px] font-semibold tracking-[.8px] text-acpm-gold-light">ASSOCIATION OF CONSTRUCTION PROJECT MANAGERS</p>
+                <a href="{{ url('/') }}" class="self-start block"><img src="{{ asset('images/acpm-training-hub-logo-white.png') }}" alt="{{ setting('site_name', 'ACPM Training Hub') }} – Association of Construction Project Managers" width="640" height="223" loading="lazy" class="block w-[230px] h-auto"></a>
                 <p class="m-0 max-w-[360px]">{{ setting('footer_tagline', 'CPD should build your career, not merely fill your compliance record.') }}</p>
                 @if($socials)
                     <div class="flex gap-2 pt-2">
