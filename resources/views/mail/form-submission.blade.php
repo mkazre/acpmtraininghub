@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::message :no-reply="false">
 # New {{ $submission->form->name }} submission
 
 <x-mail::table>
