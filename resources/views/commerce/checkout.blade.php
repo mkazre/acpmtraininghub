@@ -81,7 +81,7 @@
             @if($totals['discount'])<p class="m-0 flex justify-between text-acpm-success text-[15px]"><span>Discount ({{ $totals['coupon']->code }})</span><span>− {{ money($totals['discount']) }}</span></p>@endif
             <p class="m-0 flex justify-between text-[15px]"><span class="text-acpm-muted">VAT included (15%)</span><span>{{ money($totals['vat']) }}</span></p>
             <p class="m-0 flex justify-between font-heading text-[26px] font-semibold"><span>Total</span><span>{{ money($totals['total']) }}</span></p>
-            <label class="flex items-start gap-3 text-[14px]"><input type="checkbox" name="terms" value="1" class="check mt-0.5" required> <span>I accept the terms of purchase and the privacy policy.</span></label>
+            <label class="flex items-start gap-3 text-[14px]"><input type="checkbox" name="terms" value="1" class="check mt-0.5" required> <span>I accept the <a href="{{ url('/terms-and-conditions') }}" target="_blank" class="underline">terms</a>, <a href="{{ url('/refund-policy') }}" target="_blank" class="underline">refund policy</a> and <a href="{{ url('/privacy-policy') }}" target="_blank" class="underline">privacy policy</a>.</span></label>
             @error('terms')<p class="field-error !mt-0">{{ $message }}</p>@enderror
             <button class="btn btn-primary w-full" @disabled($gateways->isEmpty())>{{ $totals['total'] === 0 ? 'Complete enrolment' : 'Pay '.money($totals['total']) }}</button>
             <p class="m-0 text-[13px] text-acpm-muted text-center">You will be enrolled automatically as soon as payment is confirmed.</p>

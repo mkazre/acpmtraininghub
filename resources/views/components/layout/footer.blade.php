@@ -47,7 +47,8 @@
             <p class="m-0">© {{ now()->year }} {{ setting('site_name', 'ACPM Training Hub') }}. All rights reserved.</p>
             <p class="m-0 flex flex-wrap gap-x-5 gap-y-1">
                 @if($privacy = \App\Models\Page::where('slug', 'privacy-policy')->published()->first())<a href="{{ $privacy->url }}" class="!text-[#AEBBCC] hover:!text-white">Privacy &amp; POPIA</a>@endif
-                @if($terms = \App\Models\Page::where('slug', 'terms')->published()->first())<a href="{{ $terms->url }}" class="!text-[#AEBBCC] hover:!text-white">Terms</a>@endif
+                @if($terms = \App\Models\Page::where('slug', 'terms-and-conditions')->published()->first())<a href="{{ $terms->url }}" class="!text-[#AEBBCC] hover:!text-white">Terms</a>@endif
+                @if($refunds = \App\Models\Page::where('slug', 'refund-policy')->published()->first())<a href="{{ $refunds->url }}" class="!text-[#AEBBCC] hover:!text-white">Refunds</a>@endif
                 <a href="{{ route('certificates.lookup') }}" class="!text-[#AEBBCC] hover:!text-white">Verify a certificate</a>
                 <span>Certificates verified with PrivySeal</span>
             </p>
