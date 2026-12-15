@@ -41,4 +41,37 @@ class Media
 
         return ['provider' => 'iframe', 'id' => null, 'src' => $url];
     }
+
+    /** Only services and files the programme page can play; anything else would show an unknown site in a frame. */
+    public static function playable(?string $url): bool
+    {
+        $embed = self::embed($url);
+
+        return $embed !== null && $embed['provider'] !== 'iframe' && ! preg_match('~\.m3u8(\?|$)~i', (string) $url);
+    }
+
+    /**
+     * One video slide: {type, provider, src, poster}. The player is only loaded when the visitor presses play.
+     *
+     * @return array{type: string, provider: string, src: string, poster: ?string, caption: ?string}|null
+     */
+    public static function videoSlide(?string $url, ?string $file, ?string $poster = null, ?string $caption = null): ?array
+    {
+        if ($file) {
+            return ['type' => 'video', 'provider' => 'file', 'src' => self::url($file), 'poster' => self::url($poster), 'caption' => $caption];
+        }
+        if (! self::playable($url)) {
+            return null;
+        }
+        $embed = self::embed($url);
+        $src = match ($embed['provider']) {
+            'youtube' => 'https://www.youtube-nocookie.com/embed/'.$embed['id'].'?autoplay=1&rel=0&modestbranding=1&playsinline=1',
+            'vimeo' => $embed['src'].'&autoplay=1',
+            'bunny' => str_replace('autoplay=false', 'autoplay=true', $embed['src']),
+            default => $embed['src'],
+        };
+        $poster = self::url($poster) ?? ($embed['provider'] === 'youtube' ? 'https://i.ytimg.com/vi/'.$embed['id'].'/hqdefault.jpg' : null);
+
+        return ['type' => 'video', 'provider' => $embed['provider'], 'src' => $src, 'poster' => $poster, 'caption' => $caption];
+    }
 }

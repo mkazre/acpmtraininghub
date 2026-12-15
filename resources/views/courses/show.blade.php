@@ -56,6 +56,8 @@
         <div class="container-site pb-24 flex flex-wrap items-start gap-12">
             <div class="flex-[999_1_560px] min-w-0 pt-14 flex flex-col gap-14 order-2 lg:order-1">
 
+                <x-media-slider :slides="$course->mediaSlides()" :title="$course->title" />
+
                 @if($announcements->isNotEmpty())
                     <div class="flex flex-col gap-3">
                         @foreach($announcements as $a)

@@ -32,6 +32,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
@@ -62,6 +63,8 @@ class CourseResource extends Resource
     protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'title';
+
+    public const GALLERY_TYPES = ['image' => 'Image', 'video_link' => 'Video link', 'video_file' => 'Video upload'];
 
     public static function getGloballySearchableAttributes(): array
     {
@@ -96,8 +99,18 @@ class CourseResource extends Resource
                             TextInput::make('cpd_credits')->label('CPD credits')->numeric()->step('0.5')->minValue(0),
                             TextInput::make('duration_label')->label('Duration label')->placeholder('e.g. 3 hours · 6 lessons'),
                         ]),
-                        Fields::image('featured_image', 'Featured image', 'courses'),
+                        Section::make('Featured image or video')->schema([
+                            Fields::image('featured_image', 'Featured image', 'courses')
+                                ->helperText('Shown on programme cards and on the programme page. With a video below, it becomes the video\'s cover picture.'),
+                            Fields::videoUrl('featured_video_url', 'Featured video link (optional)'),
+                            Fields::videoFile('featured_video_file', 'Or upload a featured video', 'courses/videos'),
+                        ]),
                     ]),
+                ]),
+                Tab::make('Gallery')->icon(Heroicon::OutlinedPhoto)->badge(fn (Get $get) => count($get('gallery') ?? []) ?: null)->schema([
+                    Section::make('Gallery')->description('Add images or videos here and the programme page shows a slider, starting with the featured image or video. Drag to change the order.')
+                        ->headerActions([static::addImagesAction()])
+                        ->schema([static::gallery()]),
                 ]),
                 Tab::make('Access & pricing')->icon(Heroicon::OutlinedBanknotes)->columns(2)->schema([
                     Select::make('access_mode')->options(Course::ACCESS_MODES)->required()->default('buy')->native(false)->live()
@@ -128,6 +141,35 @@ class CourseResource extends Resource
                 ]),
             ]),
         ]);
+    }
+
+    public static function gallery(): Repeater
+    {
+        $type = fn (Get $get) => $get('type') ?? 'image';
+
+        return Repeater::make('gallery')->hiddenLabel()->schema([
+            Select::make('type')->options(static::GALLERY_TYPES)->default('image')->required()->native(false)->selectablePlaceholder(false)->live(),
+            TextInput::make('caption')->maxLength(200)->helperText('Optional. Shown under the slide.'),
+            Fields::videoUrl('video_url')->required(fn (Get $get) => $type($get) === 'video_link')->visible(fn (Get $get) => $type($get) === 'video_link')->columnSpanFull(),
+            Fields::videoFile('video_file', 'Video file', 'courses/videos')->required(fn (Get $get) => $type($get) === 'video_file')->visible(fn (Get $get) => $type($get) === 'video_file')->columnSpanFull(),
+            Fields::image('image', 'Image', 'courses/gallery')->label(fn (Get $get) => $type($get) === 'image' ? 'Image' : 'Cover picture (optional)')
+                ->required(fn (Get $get) => $type($get) === 'image')->columnSpanFull(),
+        ])->columns(2)->defaultItems(0)->reorderable()->collapsible()->addActionLabel('Add image or video')
+            ->itemLabel(fn (array $state) => ($state['caption'] ?? null) ?: static::GALLERY_TYPES[$state['type'] ?? 'image']);
+    }
+
+    /** Adds one gallery item per picture, so a whole event can be uploaded in one go. */
+    protected static function addImagesAction(): Action
+    {
+        return Action::make('addImages')->label('Add several images')->icon(Heroicon::OutlinedPhoto)->modalSubmitActionLabel('Add to gallery')
+            ->schema([Fields::image('images', 'Images', 'courses/gallery')->multiple()->maxFiles(20)->required()])
+            ->action(function (array $data, Get $get, Set $set) {
+                $items = $get('gallery') ?? [];
+                foreach ($data['images'] as $path) {
+                    $items[(string) Str::uuid()] = ['type' => 'image', 'caption' => null, 'video_url' => null, 'video_file' => [], 'image' => [(string) Str::uuid() => $path]];
+                }
+                $set('gallery', $items);
+            });
     }
 
     public static function table(Table $table): Table

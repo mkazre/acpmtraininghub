@@ -6,6 +6,7 @@ use App\Services\Certificates\CertificateSigner;
 use App\Services\Certificates\LocalSigner;
 use App\Services\Certificates\PrivySealSigner;
 use App\Services\Commerce\CartService;
+use App\Support\PendingMigrations;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Event;
@@ -32,6 +33,10 @@ class AppServiceProvider extends ServiceProvider
     {
         // Livewire stops every upload above 12 MB by default, below what our file fields allow (50 MB)
         config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:51200'], 'livewire.temporary_file_upload.max_upload_time' => 15]);
+
+        if (! $this->app->runningInConsole()) {
+            $this->app->booted(fn () => PendingMigrations::run());
+        }
 
         Paginator::defaultView('components.pagination');
 

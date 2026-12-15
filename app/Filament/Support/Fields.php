@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Support\Media;
 use App\Support\Money;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -52,6 +53,23 @@ class Fields
     public static function image(string $name, string $label = 'Image', string $dir = 'images'): FileUpload
     {
         return FileUpload::make($name)->label($label)->image()->disk('public')->directory($dir)->imageEditor()->maxSize(10240);
+    }
+
+    public static function videoUrl(string $name, string $label = 'Video link'): TextInput
+    {
+        return TextInput::make($name)->label($label)->url()->maxLength(255)->placeholder('https://www.youtube.com/watch?v=…')
+            ->helperText('YouTube, Vimeo, Bunny Stream or a direct .mp4 link.')
+            ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
+                if (filled($value) && ! Media::playable($value)) {
+                    $fail('This link cannot be played here. Use a YouTube, Vimeo, Bunny Stream or direct .mp4 link to the video itself.');
+                }
+            });
+    }
+
+    public static function videoFile(string $name, string $label = 'Video file', string $dir = 'videos'): FileUpload
+    {
+        return FileUpload::make($name)->label($label)->disk('public')->directory($dir)->acceptedFileTypes(['video/mp4', 'video/webm'])->maxSize(51200)
+            ->helperText('MP4 or WebM, up to 50 MB. For longer videos use a link.');
     }
 
     public static function richBody(string $name = 'body', string $label = 'Content'): RichEditor

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasSeo;
+use App\Support\Media;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,7 @@ class Course extends Model
     protected $casts = [
         'learning_outcomes' => 'array',
         'includes' => 'array',
+        'gallery' => 'array',
         'linear_progression' => 'boolean',
         'certificate_enabled' => 'boolean',
         'is_featured' => 'boolean',
@@ -60,6 +62,28 @@ class Course extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->logOnly(['title', 'slug', 'status', 'price_cents', 'access_mode', 'cpd_credits'])->logOnlyDirty();
+    }
+
+    /** Slides for the top of the programme page: the featured video or image first, then the gallery. */
+    public function mediaSlides(): array
+    {
+        $slides = [];
+        if ($video = Media::videoSlide($this->featured_video_url, $this->featured_video_file, $this->featured_image)) {
+            $slides[] = $video;
+        } elseif ($this->featured_image) {
+            $slides[] = ['type' => 'image', 'src' => Media::url($this->featured_image), 'caption' => null];
+        }
+        foreach ((array) $this->gallery as $item) {
+            $caption = ($item['caption'] ?? null) ?: null;
+            if (($item['type'] ?? 'image') === 'image') {
+                $slides[] = filled($item['image'] ?? null) ? ['type' => 'image', 'src' => Media::url($item['image']), 'caption' => $caption] : null;
+            } else {
+                $link = $item['type'] === 'video_link';
+                $slides[] = Media::videoSlide($link ? ($item['video_url'] ?? null) : null, $link ? null : ($item['video_file'] ?? null), $item['image'] ?? null, $caption);
+            }
+        }
+
+        return array_values(array_filter($slides));
     }
 
     public function category(): BelongsTo

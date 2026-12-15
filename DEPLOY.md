@@ -94,7 +94,7 @@ Open **https://acpmtraininghub.com** in a private window: you should see the new
 
 ## Updating the site later
 
-**Small updates (a zip named `acpm-patch-…`):** upload it to the home folder `/home/acptrnhb`, extract it there, allow it to overwrite, then delete the zip. That is all: the site notices the new `VERSION` file and clears its own caches on the next visit.
+**Small updates (a zip named `acpm-patch-…`):** upload it to the home folder `/home/acptrnhb`, extract it there, allow it to overwrite, then delete the zip. That is all: the site notices the new `VERSION` file and clears its own caches and applies any database changes on the next visit.
 
 **Full packages (these can change the database):**
 
@@ -106,7 +106,7 @@ Open **https://acpmtraininghub.com** in a private window: you should see the new
 
 ## Still to do after launch
 
-- **Quiz answers.** WordPress exports don't include them. Export the table `wp_learndash_pro_quiz_question` from the old site's database: cPanel → phpMyAdmin → select the table → Export → SQL. Until the answers are imported, learners can't pass the imported quizzes or receive certificates.
+- **Quiz answers.** WordPress exports don't include them. In the new site's admin, open **Quizzes → Import old answers → Import answers**. It reads them from the old site on the same server. Until then, learners can't pass the imported quizzes or receive certificates.
 - **Learner accounts and history.** They aren't in the export either. Learners can register on the new site, or their accounts can be migrated from the old database later.
 - **CIC videos.** The 27th–30th CIC YouTube videos are private or deleted. ACPM needs to make them unlisted or supply new links.
 
@@ -120,7 +120,7 @@ The package is the repository plus production dependencies. It is built outside 
 - `public/build` is committed.
 - The bridge `deploy/bridge/` goes to `public_html/acpm-setup/`.
 - A random key goes in `acpm-lms/deploy/setup.key` (gitignored).
-- For a patch without database changes, change the text in `VERSION` and zip only the changed files under `acpm-lms/`. `bootstrap/refresh-after-update.php` clears the route, config and view caches when `VERSION` changes.
+- For a patch, change the text in `VERSION` and zip only the changed files under `acpm-lms/`, with `VERSION` as the last entry so nothing runs before every file is there. `bootstrap/refresh-after-update.php` then clears the route, config and view caches, and `App\Support\PendingMigrations` runs new migrations on the next web request. Migrations in a patch must be safe to repeat.
 - Upload limits are in `public/.user.ini`. MultiPHP INI Editor can overwrite that file.
 - "View online only" materials are turned into page images by the admin's browser (`resources/js/material-converter.js`), so the server needs no LibreOffice or ImageMagick. `public/vendor/pdfjs` holds the fonts and decoders for it, copied from `node_modules/pdfjs-dist`.
 - The tool is `deploy/setup.php`. It boots Laravel's console kernel without web middleware, so it works before the database exists.

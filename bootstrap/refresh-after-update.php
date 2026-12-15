@@ -24,5 +24,7 @@
             @opcache_invalidate($file, true);
         }
     }
+    // Picked up by App\Support\PendingMigrations once Laravel is running
+    @file_put_contents($base.'/bootstrap/cache/.migrate', '', LOCK_EX);
     @file_put_contents($seen, $version, LOCK_EX);
 })(dirname(__DIR__));
