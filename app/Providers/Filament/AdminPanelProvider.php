@@ -63,6 +63,7 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 NavigationGroup::make('Learning'),
                 NavigationGroup::make('Learners'),
+                NavigationGroup::make('Marketing'),
                 NavigationGroup::make('Commerce'),
                 NavigationGroup::make('Website'),
                 NavigationGroup::make('Design'),

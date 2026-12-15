@@ -49,9 +49,9 @@ class CartService
         $item = $cart->items()->where('product_id', $product->id)->first();
         if ($item) {
             // single-seat course products stay at qty 1; seat products accumulate
-            $item->update(['quantity' => $product->type === 'seats' ? $item->quantity + $qty : 1]);
+            $item->update(['quantity' => in_array($product->type, ['seats', 'tokens']) ? $item->quantity + $qty : 1]);
         } else {
-            $cart->items()->create(['product_id' => $product->id, 'quantity' => $product->type === 'seats' ? max(1, $qty) : 1]);
+            $cart->items()->create(['product_id' => $product->id, 'quantity' => in_array($product->type, ['seats', 'tokens']) ? max(1, $qty) : 1]);
         }
 
         return $cart->fresh(['items.product', 'coupon']);
@@ -61,7 +61,7 @@ class CartService
     {
         $cart = $this->current();
         $item = $cart->items()->findOrFail($itemId);
-        $qty <= 0 ? $item->delete() : $item->update(['quantity' => $item->product->type === 'seats' ? $qty : 1]);
+        $qty <= 0 ? $item->delete() : $item->update(['quantity' => in_array($item->product->type, ['seats', 'tokens']) ? $qty : 1]);
     }
 
     public function remove(int $itemId): void

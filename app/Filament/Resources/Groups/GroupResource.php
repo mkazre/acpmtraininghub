@@ -26,9 +26,9 @@ class GroupResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Learners';
 
-    protected static ?string $navigationLabel = 'Groups & companies';
+    protected static ?string $navigationLabel = 'Groups & team seats';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 5;
 
     public static function form(Schema $schema): Schema
     {

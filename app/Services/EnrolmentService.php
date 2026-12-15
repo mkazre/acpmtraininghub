@@ -22,7 +22,7 @@ class EnrolmentService
         ], $extra));
 
         // (Re)purchase extends or resets expiry
-        if ($course->access_days && ($isNew || in_array($source, ['purchase', 'admin']))) {
+        if ($course->access_days && ! array_key_exists('expires_at', $extra) && ($isNew || in_array($source, ['purchase', 'admin']))) {
             $enrolment->expires_at = now()->addDays($course->access_days);
         }
         $enrolment->save();
@@ -30,7 +30,7 @@ class EnrolmentService
         // Bundles grant every child course
         if ($course->format === 'bundle') {
             foreach ($course->bundledCourses as $child) {
-                $this->enrol($user, $child, 'bundle', array_intersect_key($extra, array_flip(['order_id', 'group_id'])));
+                $this->enrol($user, $child, 'bundle', array_intersect_key($extra, array_flip(['order_id', 'group_id', 'expires_at'])));
             }
         }
 

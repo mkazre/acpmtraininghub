@@ -5,15 +5,18 @@ namespace App\Filament\Resources\Products;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
+use App\Filament\Support\AccessForm;
 use App\Filament\Support\Fields;
 use App\Models\Product;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -43,6 +46,12 @@ class ProductResource extends Resource
                     ->visible(fn (Get $get) => in_array($get('type'), ['course', 'seats'])),
                 Select::make('courses')->label('Programmes in bundle')->relationship('courses', 'title')->multiple()->preload()->searchable()->columnSpanFull()
                     ->visible(fn (Get $get) => $get('type') === 'bundle'),
+                Group::make([
+                    TextInput::make('token_rules.tokens')->label('Tokens in this pack')->numeric()->integer()->minValue(1)->maxValue(10000)->required(),
+                    TextInput::make('token_rules.valid_months')->label('Valid for how many months?')->numeric()->integer()->minValue(1)->maxValue(120)->helperText('Empty = no end date'),
+                    Radio::make('token_rules.scope')->label('What can the tokens be used for?')->options(['all' => 'Any programme', 'category' => 'Programmes in certain categories', 'courses' => 'Programmes from a list'])->default('all')->required()->live()->columnSpanFull(),
+                    ...AccessForm::programmes(fn (Get $get) => (string) $get('token_rules.scope'), 'token_rules.'),
+                ])->columns(2)->columnSpanFull()->visible(fn (Get $get) => $get('type') === 'tokens'),
                 Textarea::make('description')->rows(3)->columnSpanFull(),
                 Fields::active(),
             ]),

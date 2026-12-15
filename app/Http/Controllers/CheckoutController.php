@@ -90,7 +90,7 @@ class CheckoutController extends Controller
         // Gift details per cart line
         foreach ($order->items as $i => $item) {
             $g = $data['gift'][$item->product_id] ?? null;
-            if ($g && ! empty($g['email'])) {
+            if ($g && ! empty($g['email']) && $item->product?->type !== 'tokens') {
                 $item->update(['gift_recipient_email' => strtolower($g['email']), 'gift_recipient_name' => $g['name'] ?? null, 'gift_message' => $g['message'] ?? null, 'gift_code' => Str::upper(Str::random(10))]);
             }
         }

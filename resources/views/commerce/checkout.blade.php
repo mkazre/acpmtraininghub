@@ -44,7 +44,7 @@
                     <div x-show="open" x-collapse class="flex flex-col gap-5">
                         @foreach($totals['lines'] as $line)
                             @php $pid = $line['item']->product_id; @endphp
-                            @continue($line['item']->quantity > 1)
+                            @continue($line['item']->quantity > 1 || $line['item']->product->type === 'tokens')
                             <div class="grid sm:grid-cols-2 gap-4 p-4 bg-acpm-surface">
                                 <p class="sm:col-span-2 m-0 font-semibold text-[15px]">{{ $line['item']->product->name }}</p>
                                 <input name="gift[{{ $pid }}][name]" value="{{ old("gift.$pid.name") }}" placeholder="Recipient name" class="field">

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Enrolments\Pages;
 
 use App\Filament\Resources\Enrolments\EnrolmentResource;
+use App\Filament\Support\AccessForm;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
 
@@ -12,6 +13,6 @@ class ManageEnrolments extends ManageRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [CreateAction::make()->color('gray'), AccessForm::action()];
     }
 }

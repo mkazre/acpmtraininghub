@@ -41,6 +41,9 @@ class AccountController extends Controller
             'badges' => $user->badges()->latest('badge_user.awarded_at')->limit(4)->get(),
             'wishlist' => $user->wishlist()->published()->with('category')->limit(3)->get(),
             'teams' => $user->ledGroups()->count(),
+            'grants' => app(\App\Services\AccessService::class)->grantsFor($user),
+            'invitations' => $user->companyMemberships()->with('company')->where('status', 'invited')->get(),
+            'company' => \App\Models\Company::managedBy($user)->first() ?? $user->companyMemberships()->with('company')->where('status', 'active')->first()?->company,
         ]);
     }
 
@@ -200,6 +203,8 @@ class AccountController extends Controller
             'orders' => $u->orders->map(fn ($o) => ['number' => $o->number, 'status' => $o->status, 'total' => $o->total_cents / 100, 'date' => $o->created_at, 'items' => $o->items->pluck('name')]),
             'quiz_attempts' => $u->quizAttempts->map(fn ($a) => ['quiz' => $a->quiz?->title, 'percent' => $a->percent, 'passed' => $a->passed, 'submitted_at' => $a->submitted_at]),
             'notes' => $u->notes->map->only(['body', 'updated_at']),
+            'companies' => $u->companyMemberships()->with('company')->get()->map(fn ($m) => ['company' => $m->company->name, 'status' => $m->status, 'since' => $m->created_at]),
+            'access' => $u->accessGrants()->with('company')->get()->map(fn ($g) => ['from' => $g->company?->name ?? 'ACPM', 'for' => $g->summary, 'given' => $g->created_at]),
             'reviews' => $u->reviews->map->only(['rating', 'title', 'body', 'created_at']),
         ];
 

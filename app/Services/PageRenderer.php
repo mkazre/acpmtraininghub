@@ -24,6 +24,7 @@ class PageRenderer
         'reusable-block' => 'dynamic.reusable-block',
         'announcement' => 'dynamic.announcement',
         'search' => 'dynamic.search',
+        'token-packs' => 'dynamic.token-packs',
     ];
 
     public function render(?string $html): string

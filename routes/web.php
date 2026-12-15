@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\AccessController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\GlueUpController;
@@ -29,16 +32,16 @@ Route::get('/insights/category/{term:slug}', [InsightController::class, 'index']
 Route::get('/insights/{post:slug}', [InsightController::class, 'show'])->name('insights.show');
 
 Route::get('/search', [SearchController::class, 'index'])->name('search');
-Route::get('/search.json', [SearchController::class, 'json'])->middleware('throttle:60,1')->name('search.json');
+Route::get('/search.json', [SearchController::class, 'json'])->middleware('throttle:60,1,get-search-json:')->name('search.json');
 
 Route::get('/verify', [CertificateController::class, 'lookup'])->name('certificates.lookup');
 Route::get('/verify/{number}', [CertificateController::class, 'verify'])->name('certificates.verify');
 
-Route::post('/forms/{form:slug}', [FormController::class, 'submit'])->middleware('throttle:10,1')->name('forms.submit');
+Route::post('/forms/{form:slug}', [FormController::class, 'submit'])->middleware('throttle:10,1,post-forms:')->name('forms.submit');
 
 Route::get('/events', [GlueUpController::class, 'events'])->name('events.index');
-Route::get('/events/{event:event_id}/register', [GlueUpController::class, 'registerForEvent'])->middleware('throttle:30,1')->name('events.register');
-Route::get('/membership/renew', [GlueUpController::class, 'renew'])->middleware('throttle:30,1')->name('membership.renew');
+Route::get('/events/{event:event_id}/register', [GlueUpController::class, 'registerForEvent'])->middleware('throttle:30,1,get-events-register:')->name('events.register');
+Route::get('/membership/renew', [GlueUpController::class, 'renew'])->middleware('throttle:30,1,get-membership-renew:')->name('membership.renew');
 
 Route::get('/sessions/{session}/calendar.ics', [MiscController::class, 'sessionIcs'])->name('sessions.ics');
 Route::get('/calendar/{token}.ics', [MiscController::class, 'calendarFeed'])->name('calendar.feed');
@@ -58,7 +61,7 @@ Route::post('/cart/coupon', [CartController::class, 'coupon'])->name('cart.coupo
 Route::delete('/cart/coupon', [CartController::class, 'removeCoupon'])->name('cart.coupon.remove');
 
 Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
-Route::post('/checkout', [CheckoutController::class, 'place'])->middleware('throttle:10,1')->name('checkout.place');
+Route::post('/checkout', [CheckoutController::class, 'place'])->middleware('throttle:10,1,post-checkout:')->name('checkout.place');
 Route::get('/checkout/pay/{order:number}', [CheckoutController::class, 'pay'])->name('checkout.pay');
 Route::get('/checkout/return', [CheckoutController::class, 'return'])->name('checkout.return');
 Route::get('/checkout/cancel', [CheckoutController::class, 'cancel'])->name('checkout.cancel');
@@ -67,21 +70,34 @@ Route::post('/payments/{gateway}/notify', [CheckoutController::class, 'notify'])
 // ── Auth ───────────────────────────────────────────────
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:8,1');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:8,1,post-login:');
     Route::get('/login/glue-up', [GlueUpController::class, 'showSignIn'])->name('glueup.login');
-    Route::post('/login/glue-up', [GlueUpController::class, 'signIn'])->middleware('throttle:6,1');
-    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
+    Route::post('/login/glue-up', [GlueUpController::class, 'signIn'])->middleware('throttle:6,1,post-login-glue-up:');
+    Route::get('/register', [RegistrationController::class, 'showRegister'])->name('register');
+    Route::post('/register', [RegistrationController::class, 'register'])->middleware('throttle:20,1,post-register:');
+    Route::post('/register/check', [RegistrationController::class, 'check'])->middleware('throttle:20,1,post-register-check:')->name('register.check');
+    Route::get('/register/details', [RegistrationController::class, 'details'])->name('register.details');
+    Route::get('/register/found', [RegistrationController::class, 'found'])->name('register.found');
+    Route::post('/register/found', [RegistrationController::class, 'sendLink'])->middleware('throttle:5,1,post-register-found:');
     Route::get('/forgot-password', [AuthController::class, 'showForgot'])->name('password.request');
-    Route::post('/forgot-password', [AuthController::class, 'sendReset'])->middleware('throttle:5,1')->name('password.email');
+    Route::post('/forgot-password', [AuthController::class, 'sendReset'])->middleware('throttle:5,1,post-forgot-password:')->name('password.email');
     Route::get('/reset-password/{token}', [AuthController::class, 'showReset'])->name('password.reset');
     Route::post('/reset-password', [AuthController::class, 'reset'])->name('password.update');
+});
+Route::get('/register/claim/{token}', [RegistrationController::class, 'showClaim'])->middleware('throttle:20,1,get-register-claim:')->name('register.claim');
+Route::post('/register/claim/{token}', [RegistrationController::class, 'claim'])->middleware('throttle:10,1,post-register-claim:');
+Route::get('/companies/search', [RegistrationController::class, 'companies'])->middleware('throttle:40,1,get-companies-search:')->name('companies.search');
+Route::middleware(['signed', 'throttle:20,1,post-signed-links:'])->group(function () {
+    Route::get('/company-requests/{member}', [CompanyController::class, 'showRequest'])->name('company.requests.show');
+    Route::post('/company-requests/{member}', [CompanyController::class, 'decideRequest']);
+    Route::get('/email-preferences', [AccessController::class, 'preferences'])->name('email-preferences');
+    Route::post('/email-preferences', [AccessController::class, 'savePreferences']);
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::middleware('auth')->group(function () {
     Route::get('/email/verify', [AuthController::class, 'verifyNotice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verify'])->middleware('signed')->name('verification.verify');
-    Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])->middleware('throttle:3,1')->name('verification.send');
+    Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])->middleware('throttle:3,1,post-email-verification-notification:')->name('verification.send');
 });
 
 // ── Learning (content access is checked inside the controller: open courses need no login) ──
@@ -99,10 +115,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/courses/{course:slug}/wishlist', [CourseController::class, 'wishlist'])->name('courses.wishlist');
     Route::post('/courses/{course:slug}/reviews', [CourseController::class, 'review'])->name('courses.review');
     Route::get('/courses/{course:slug}/resume', [LearnController::class, 'resume'])->name('courses.resume');
-    Route::post('/learn/video-progress', [LearnController::class, 'videoProgress'])->middleware('throttle:120,1')->name('learn.video');
+    Route::post('/learn/video-progress', [LearnController::class, 'videoProgress'])->middleware('throttle:120,1,post-learn-video-progress:')->name('learn.video');
     Route::post('/lessons/{lesson}/assignment', [LearnController::class, 'uploadAssignment'])->name('assignments.upload');
     Route::get('/assignments/{assignment}/file', [LearnController::class, 'assignmentFile'])->name('assignments.file');
-    Route::post('/protection/log', [MiscController::class, 'protectionLog'])->middleware('throttle:30,1')->name('protection.log');
+    Route::post('/protection/log', [MiscController::class, 'protectionLog'])->middleware('throttle:30,1,post-protection-log:')->name('protection.log');
 
     Route::get('/my-learning', [AccountController::class, 'dashboard'])->name('my-learning');
     Route::get('/my-learning/certificates', [AccountController::class, 'certificates'])->name('my-learning.certificates');
@@ -124,6 +140,22 @@ Route::middleware('auth')->group(function () {
     Route::delete('/account', [AccountController::class, 'destroy'])->name('account.destroy');
 
     Route::get('/gift/{code}', [CheckoutController::class, 'redeemGift'])->name('gift.redeem');
+
+    Route::get('/my-learning/access', [AccessController::class, 'index'])->name('my-learning.access');
+    Route::post('/courses/{course:slug}/start', [AccessController::class, 'start'])->name('courses.start');
+
+    Route::prefix('my-learning/company')->name('company.')->group(function () {
+        Route::get('/', [CompanyController::class, 'index'])->name('index');
+        Route::post('/', [CompanyController::class, 'store'])->middleware('throttle:10,1,post-company-open:')->name('store');
+        Route::post('/join', [CompanyController::class, 'join'])->middleware('throttle:10,1,post-join:')->name('join');
+        Route::post('/membership/{member}', [CompanyController::class, 'respond'])->name('respond');
+        Route::post('/{company}/staff', [CompanyController::class, 'addStaff'])->middleware('throttle:10,1,post-staff:')->name('staff.add');
+        Route::post('/{company}/staff/{member}', [CompanyController::class, 'updateStaff'])->name('staff.update');
+        Route::post('/{company}/tokens', [CompanyController::class, 'assign'])->name('tokens.assign');
+        Route::delete('/{company}/tokens/{grant}', [CompanyController::class, 'takeBack'])->name('tokens.take-back');
+        Route::post('/{company}/quote', [CompanyController::class, 'quote'])->middleware('throttle:5,1,post-quote:')->name('quote');
+        Route::get('/{company}/export', [CompanyController::class, 'export'])->name('export');
+    });
 
     Route::get('/my-learning/team', [GroupLeaderController::class, 'index'])->name('team.index');
     Route::get('/my-learning/team/{group}', [GroupLeaderController::class, 'show'])->name('team.show');

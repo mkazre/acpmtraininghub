@@ -35,6 +35,7 @@ class CourseController extends Controller
             'course' => $course,
             'enrolment' => $enrolment,
             'outline' => $outline,
+            'grant' => $enrolment?->isActive() ? null : app(\App\Services\AccessService::class)->grantFor($user, $course),
             'missingPrereqs' => $this->enrolments->missingPrerequisites($user, $course),
             'nextSession' => $course->nextLiveSession(),
             'rating' => $course->ratingSummary(),

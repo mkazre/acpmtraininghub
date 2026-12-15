@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Setting;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -13,6 +14,10 @@ Schedule::command('acpm:nudge-inactive')->weeklyOn(2, '09:00')->withoutOverlappi
 Schedule::command('acpm:cart-reminders')->hourly()->withoutOverlapping();
 
 Schedule::command('acpm:glueup-sync')->hourlyAt(20)->withoutOverlapping();
+
+// Shows the admin panel that the cron job works, and sends campaign emails in small batches
+Schedule::call(fn () => Setting::put('scheduler_seen_at', now()->toIso8601String()))->name('scheduler-seen')->everyMinute();
+Schedule::command('acpm:send-campaigns')->everyMinute()->withoutOverlapping(10);
 
 Schedule::command('backup:clean')->dailyAt('01:30');
 Schedule::command('backup:run')->dailyAt('02:00')->withoutOverlapping();

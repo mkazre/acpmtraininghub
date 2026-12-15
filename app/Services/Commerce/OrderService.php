@@ -2,12 +2,18 @@
 
 namespace App\Services\Commerce;
 
+use App\Models\AccessGrant;
 use App\Models\Cart;
+use App\Models\Company;
 use App\Models\Group;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\Refund;
+use App\Models\TokenBatch;
 use App\Models\User;
 use App\Notifications\LmsNotification;
+use App\Services\AccessService;
+use App\Services\CompanyService;
 use App\Services\EnrolmentService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +44,7 @@ class OrderService
             foreach ($totals['lines'] as $line) {
                 $order->items()->create([
                     'product_id' => $line['item']->product_id,
-                    'name' => $line['item']->product->name.($line['item']->quantity > 1 ? ' × '.$line['item']->quantity.' seats' : ''),
+                    'name' => $line['item']->product->name.($line['item']->quantity > 1 ? ' × '.$line['item']->quantity.($line['item']->product->type === 'tokens' ? '' : ' seats') : ''),
                     'quantity' => $line['item']->quantity,
                     'unit_price_cents' => $line['unit'],
                     'total_cents' => $line['total'],
@@ -103,6 +109,11 @@ class OrderService
             if (! $product || $item->gift_code) {
                 continue; // gifts are enrolled when the recipient redeems the code
             }
+            if ($product->type === 'tokens') {
+                $this->addTokens($order, $product, $item->quantity);
+
+                continue;
+            }
             $courses = $product->grantedCourses();
 
             if ($product->type === 'seats' || $item->quantity > 1) {
@@ -128,6 +139,28 @@ class OrderService
                 $this->enrolments->enrol($user, $course, 'purchase', ['order_id' => $order->id]);
             }
         }
+    }
+
+    /** Token packs go to the buyer's corporate account, which is opened now if they do not have one. */
+    protected function addTokens(Order $order, Product $product, int $packs): void
+    {
+        $user = $order->user;
+        $rules = (array) $product->token_rules;
+        $company = Company::managedBy($user)->where('status', 'active')->orderByDesc('contact_user_id')->first()
+            ?? app(CompanyService::class)->open($user, [
+                'name' => ($order->billing['company'] ?? null) ?: $user->company ?: $user->name,
+                'vat_number' => $order->billing['vat_number'] ?? null, 'address' => $order->billing['address'] ?? null, 'phone' => $order->billing['phone'] ?? null,
+            ], 'order', false);
+        $company->batches()->create([
+            'order_id' => $order->id,
+            'quantity' => max(1, (int) ($rules['tokens'] ?? 1)) * $packs,
+            'scope' => $rules['scope'] ?? 'all',
+            'course_ids' => $rules['course_ids'] ?? null,
+            'category_ids' => $rules['category_ids'] ?? null,
+            'include_closed' => (bool) ($rules['include_closed'] ?? true),
+            'expires_at' => ! empty($rules['valid_months']) ? now()->addMonths((int) $rules['valid_months'])->endOfDay() : null,
+            'note' => $product->name.', order '.$order->number,
+        ]);
     }
 
     public function markFailed(Order $order, string $reason = 'Payment failed', array $payload = []): void
@@ -156,6 +189,10 @@ class OrderService
         $order->update(['status' => $refunded >= $order->total_cents ? 'refunded' : 'partially_refunded']);
 
         if ($revokeAccess) {
+            foreach (TokenBatch::where('order_id', $order->id)->whereNull('voided_at')->get() as $batch) {
+                $batch->update(['voided_at' => now()]);
+                $batch->grants()->whereNull('revoked_at')->get()->each(fn (AccessGrant $g) => app(AccessService::class)->revoke($g));
+            }
             foreach ($order->items as $item) {
                 foreach ($item->product?->grantedCourses() ?? [] as $course) {
                     \App\Models\Enrolment::where('user_id', $order->user_id)->where('course_id', $course->id)->where('order_id', $order->id)->delete();

@@ -32,6 +32,8 @@ class LmsNotification extends Notification implements ShouldQueue
         'group_added' => 'Added to a group',
         'inactivity_nudge' => 'Inactivity reminder',
         'cart_reminder' => 'Abandoned cart reminder',
+        'access_granted' => 'Given access to programmes',
+        'company_update' => 'Company approved or declined a request',
     ];
 
     public function __construct(public string $type, public array $data) {}

@@ -4,7 +4,7 @@
             <div class="text-center flex flex-col items-center gap-4">
                 @if($order->status === 'paid')
                     <span class="w-20 h-20 rounded-full bg-acpm-success-tint text-acpm-success flex items-center justify-center"><svg width="40" height="40" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10.5 8 14.5 16 5.5"/></svg></span>
-                    <h1 class="h-page">Thank you, you're enrolled!</h1>
+                    <h1 class="h-page">{{ $order->items->every(fn ($i) => $i->product?->type === 'tokens') ? 'Thank you, your tokens are ready!' : "Thank you, you're enrolled!" }}</h1>
                     <p class="m-0 text-acpm-muted text-[18px]">Payment received for order <strong class="text-acpm-ink">{{ $order->number }}</strong>. A tax invoice has been emailed to {{ $order->billing['email'] ?? $order->user->email }}.</p>
                 @elseif($order->status === 'pending')
                     <span class="w-20 h-20 rounded-full bg-acpm-warn-tint text-[#7A5A00] flex items-center justify-center text-[34px]">⏳</span>
@@ -29,7 +29,8 @@
                             @if($item->group)<p class="m-0 text-[14px] text-acpm-muted">{{ $item->quantity }} seats ready to assign</p>@endif
                         </div>
                         @if($order->status === 'paid')
-                            @if($item->group)<a href="{{ route('team.show', $item->group) }}" class="btn btn-primary btn-sm">Assign seats</a>
+                            @if($item->product?->type === 'tokens')<a href="{{ route('company.index') }}" class="btn btn-primary btn-sm">Give out tokens</a>
+                            @elseif($item->group)<a href="{{ route('team.show', $item->group) }}" class="btn btn-primary btn-sm">Assign seats</a>
                             @elseif(! $item->gift_code && $item->product?->course)<a href="{{ route('courses.resume', $item->product->course) }}" class="btn btn-primary btn-sm">Start learning</a>@endif
                         @endif
                     </div>

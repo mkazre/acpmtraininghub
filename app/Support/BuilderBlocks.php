@@ -98,6 +98,7 @@ class BuilderBlocks
             $b('dyn-progress', 'Learner progress', 'Dynamic content', 'progress', $dyn('learner-progress', 'data-limit="3"')),
             $b('dyn-cpd', 'CPD summary', 'Dynamic content', 'chart', $dyn('cpd-summary')),
             $b('dyn-form', 'Form', 'Dynamic content', 'form', $dyn('form', 'data-form="contact"')),
+            $b('dyn-tokens', 'Token packs', 'Dynamic content', 'cards', $dyn('token-packs')),
             $b('dyn-search', 'Search bar', 'Dynamic content', 'search', $dyn('search')),
             $b('dyn-announce', 'Announcement', 'Dynamic content', 'megaphone', $dyn('announcement')),
         ];

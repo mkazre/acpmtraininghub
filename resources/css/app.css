@@ -125,7 +125,7 @@
     textarea.field { min-height: 140px; }
     .field-error { margin-top: 6px; font-size: 14px; color: var(--color-acpm-danger); }
     .field-help { margin-top: 6px; font-size: 13px; color: var(--acpm-muted); }
-    .check { width: 18px; height: 18px; accent-color: var(--acpm-ink); }
+    .check { flex: none; width: 18px; height: 18px; accent-color: var(--acpm-ink); }
 
     .alert { padding: 14px 18px; border: 1px solid; font-size: 15px; }
     .alert-success { background: var(--acpm-success-tint); border-color: #A7D7B8; color: var(--acpm-success); }

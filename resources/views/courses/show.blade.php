@@ -230,6 +230,13 @@
 
             {{-- Enrol card --}}
             <aside class="order-1 lg:order-2 flex-[1_1_340px] lg:max-w-[400px] w-full -mt-12 lg:sticky lg:top-6 bg-white border border-acpm-line shadow-[0_24px_48px_rgba(18,38,63,.12)] p-8 flex flex-col gap-5 z-10">
+                @if($grant)
+                    <div class="bg-[#EEF3FA] border border-acpm-navy p-5 flex flex-col gap-3">
+                        <p class="m-0 font-semibold">{{ $grant->company ? 'Paid for by '.$grant->company->name : 'Included in your access' }}</p>
+                        <p class="m-0 text-[14px] text-acpm-muted">{{ $grant->remaining() === null ? 'Start whenever you like.' : 'This uses 1 of your '.$grant->remaining().' remaining.' }}</p>
+                        <form method="POST" action="{{ route('courses.start', $course) }}">@csrf<button class="btn btn-primary w-full" @disabled($missingPrereqs->isNotEmpty())>Start this programme</button></form>
+                    </div>
+                @endif
                 @if($enrolment)
                     <div class="flex flex-col gap-3">
                         <p class="m-0 text-acpm-muted text-[14px]">{{ $enrolment->completed_at ? 'Completed '.$enrolment->completed_at->format('j M Y') : 'Your progress' }}</p>
@@ -285,6 +292,7 @@
                     @endif
                     @if($course->isPurchasable() && setting('gifting_enabled', true))
                         <a href="{{ route('cart.add-course', ['course' => $course, 'gift' => 1]) }}" onclick="event.preventDefault(); this.nextElementSibling.submit()" class="text-center text-[14px] font-semibold text-acpm-link">Buy as a gift or for your team →</a>
+                        <a href="{{ route('company.index') }}" class="text-center text-[14px] font-semibold text-acpm-link -mt-2">Training a whole team? Use a corporate account →</a>
                         <form method="POST" action="{{ route('cart.add-course', $course) }}" class="hidden">@csrf<input type="hidden" name="gift" value="1"></form>
                     @endif
                 @endif

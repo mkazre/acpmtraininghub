@@ -1,7 +1,7 @@
 @php
     $fmt = fn ($n) => rtrim(rtrim(number_format((float) $n, 2), '0'), '.');
     $cpdPct = $cpdTarget ? min(100, (int) round($cpd / $cpdTarget * 100)) : 0;
-    $membership = $user->membership_status ?: ($user->is_member ? 'Active' : 'Due');
+    $membership = $user->membership_status ?: ($user->is_member ? 'Active' : ($user->member_no ? 'Due' : null));
 @endphp
 <x-layout.account title="My learning" :heading="'Welcome back, '.($user->first_name ?: $user->name)">
     <x-slot:actions>
@@ -14,6 +14,20 @@
             <form method="POST" action="{{ route('verification.send') }}">@csrf<button class="font-semibold underline">Resend link</button></form>
         </div>
     @endunless
+
+    @foreach($invitations as $m)
+        <div class="alert alert-info flex flex-wrap items-center justify-between gap-3">
+            <span><strong>{{ $m->company->name }}</strong> added you to its corporate account. If you accept, it can see your progress and certificates for training it pays for.</span>
+            <form method="POST" action="{{ route('company.respond', $m) }}" class="flex gap-2">@csrf<button name="answer" value="accept" class="btn btn-primary btn-sm">Accept</button><button name="answer" value="leave" class="btn btn-outline btn-sm">Decline</button></form>
+        </div>
+    @endforeach
+    @if($grants->isNotEmpty())
+        <a href="{{ route('my-learning.access') }}" class="card card-hover p-6 flex flex-wrap items-center justify-between gap-4 no-underline text-acpm-ink hover:text-acpm-ink !border-l-4 !border-l-acpm-gold">
+            <span><span class="block font-heading text-[22px] font-semibold">You have programmes to choose</span>
+                @foreach($grants->take(3) as $g)<span class="block text-[15px] text-acpm-muted">{{ ucfirst($g->summary) }}, from {{ $g->company?->name ?? 'ACPM' }}{{ $g->remaining() === null ? '' : ' · '.$g->remaining().' left' }}</span>@endforeach</span>
+            <span class="btn btn-primary btn-sm">Choose now</span>
+        </a>
+    @endif
 
     <div class="flex flex-wrap items-start gap-8">
         <div class="flex-[999_1_600px] min-w-0 flex flex-col gap-8">
@@ -138,8 +152,8 @@
 
             <div class="bg-acpm-gold text-acpm-ink p-7 flex flex-col gap-3">
                 <p class="m-0 text-[13px] font-bold tracking-[1px]">{{ now()->year }} MEMBERSHIP</p>
-                <p class="m-0 font-heading text-[22px] font-semibold leading-[1.25]">Status: {{ ucfirst($membership) }}</p>
-                <a href="{{ route('membership.renew') }}" target="_blank" rel="noopener" class="btn btn-ink btn-sm">Pay renewal</a>
+                <p class="m-0 font-heading text-[22px] font-semibold leading-[1.25]">{{ $membership ? 'Status: '.ucfirst($membership) : 'You are not an ACPM member yet' }}</p>
+                <a href="{{ route('membership.renew') }}" target="_blank" rel="noopener" class="btn btn-ink btn-sm">{{ $membership ? 'Pay renewal' : 'See membership options' }}</a>
             </div>
 
             <div class="card p-7 flex flex-col gap-3">
@@ -166,6 +180,10 @@
                     </div>
                 </div>
             @endif
+
+            <a href="{{ route('company.index') }}" class="card card-hover p-6 flex items-center justify-between no-underline text-acpm-ink hover:text-acpm-ink">
+                <span><span class="block font-semibold">{{ $company ? $company->name : 'Corporate accounts' }}</span><span class="text-[14px] text-acpm-muted">{{ $company ? (\App\Models\Company::managedBy($user)->whereKey($company->id)->exists() ? 'Staff, tokens and progress' : 'Your corporate account') : 'Join your company or open an account' }}</span></span><span class="text-acpm-link font-semibold">→</span>
+            </a>
 
             @if($teams)
                 <a href="{{ route('team.index') }}" class="card card-hover p-6 flex items-center justify-between no-underline text-acpm-ink hover:text-acpm-ink">

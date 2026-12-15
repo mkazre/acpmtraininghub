@@ -1,0 +1,4 @@
+@props(['marketing' => false])
+<label class="flex items-start gap-3 text-[15px]"><input type="checkbox" name="terms" value="1" class="check mt-0.5" @checked(old('terms'))> <span>I agree to the <a href="{{ url('/terms-and-conditions') }}" target="_blank" class="underline">terms of use</a> and the <a href="{{ url('/privacy-policy') }}" target="_blank" class="underline">privacy policy</a>, and consent to ACPM processing my information in line with POPIA.</span></label>
+@error('terms')<p class="field-error !mt-0">{{ $message }}</p>@enderror
+<label class="flex items-start gap-3 text-[15px]"><input type="checkbox" name="marketing_opt_in" value="1" class="check mt-0.5" @checked(old('_token') ? old('marketing_opt_in') : $marketing)> <span>Email me about new programmes and events (optional).</span></label>

@@ -5,13 +5,13 @@ namespace App\Filament\Resources\Users;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\RelationManagers\AccessRelationManager;
 use App\Filament\Resources\Users\RelationManagers\CertificatesRelationManager;
 use App\Filament\Resources\Users\RelationManagers\CpdEntriesRelationManager;
 use App\Filament\Resources\Users\RelationManagers\EnrolmentsRelationManager;
+use App\Filament\Support\AccessForm;
 use App\Filament\Support\Fields;
-use App\Models\Course;
 use App\Models\User;
-use App\Services\EnrolmentService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -34,6 +34,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -112,6 +113,8 @@ class UserResource extends Resource
                 TextColumn::make('roles.name')->badge()->formatStateUsing(fn ($state) => ucwords(str_replace('_', ' ', $state)))
                     ->color(fn ($state) => match ($state) { 'admin' => 'danger', 'editor' => 'warning', 'group_leader', 'facilitator' => 'info', default => 'gray' }),
                 IconColumn::make('is_member')->label('Member')->boolean(),
+                TextColumn::make('membership_status')->label('Membership')->badge()->placeholder('—')->formatStateUsing(fn ($state) => ucfirst($state))
+                    ->color(fn ($state) => $state === 'active' ? 'success' : 'warning')->description(fn (User $r) => $r->membership_grade)->toggleable(),
                 TextColumn::make('enrolments_count')->label('Programmes')->sortable()->alignCenter(),
                 TextColumn::make('certificates_count')->label('Certs')->sortable()->alignCenter()->toggleable(),
                 TextColumn::make('last_login_at')->since()->sortable()->placeholder('Never'),
@@ -120,6 +123,8 @@ class UserResource extends Resource
             ->filters([
                 SelectFilter::make('roles')->relationship('roles', 'name')->multiple()->preload(),
                 TernaryFilter::make('is_member')->label('ACPM member'),
+                Filter::make('same_name')->label('Possible duplicates (same name)')
+                    ->query(fn ($query) => $query->whereIn('name', User::select('name')->groupBy('name')->havingRaw('COUNT(*) > 1'))),
                 TernaryFilter::make('email_verified_at')->label('Email verified')->nullable(),
                 TernaryFilter::make('wp_user_id')->label('Migrated from WordPress')->nullable(),
             ])
@@ -142,13 +147,9 @@ class UserResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    BulkAction::make('enrol')->label('Enrol in programme')->icon(Heroicon::OutlinedAcademicCap)
-                        ->schema([Select::make('course_id')->label('Programme')->options(Course::orderBy('title')->pluck('title', 'id'))->searchable()->required()])
-                        ->action(function (Collection $records, array $data, EnrolmentService $svc) {
-                            $course = Course::find($data['course_id']);
-                            $records->each(fn ($u) => $svc->enrol($u, $course, 'admin'));
-                            Notification::make()->title($records->count().' enrolled in '.$course->title)->success()->send();
-                        })->deselectRecordsAfterCompletion(),
+                    BulkAction::make('enrol')->label('Give access to programmes')->icon(Heroicon::OutlinedAcademicCap)->modalSubmitActionLabel('Give access')
+                        ->schema(AccessForm::access())
+                        ->action(fn (Collection $records, array $data) => AccessForm::give($records, $data))->deselectRecordsAfterCompletion(),
                     BulkAction::make('export')->label('Export CSV')->icon(Heroicon::OutlinedArrowDownTray)
                         ->action(fn (Collection $records) => response()->streamDownload(function () use ($records) {
                             $o = fopen('php://output', 'w');
@@ -164,20 +165,14 @@ class UserResource extends Resource
 
     public static function enrolAction(): Action
     {
-        return Action::make('enrol')->label('Enrol in programme')->icon(Heroicon::OutlinedAcademicCap)
-            ->schema([
-                Select::make('course_id')->label('Programme')->options(fn () => Course::orderBy('title')->pluck('title', 'id'))->searchable()->required(),
-                DateTimePicker::make('expires_at')->label('Access expires (optional)')->native(false),
-            ])
-            ->action(function (User $record, array $data, EnrolmentService $svc) {
-                $svc->enrol($record, Course::find($data['course_id']), 'admin', array_filter(['expires_at' => $data['expires_at'] ?? null]));
-                Notification::make()->title('Enrolled')->success()->send();
-            });
+        return Action::make('enrol')->label('Give access to programmes')->icon(Heroicon::OutlinedAcademicCap)->modalSubmitActionLabel('Give access')
+            ->schema(AccessForm::access())
+            ->action(fn (User $record, array $data) => AccessForm::give([$record], $data));
     }
 
     public static function getRelations(): array
     {
-        return [EnrolmentsRelationManager::class, CertificatesRelationManager::class, CpdEntriesRelationManager::class];
+        return [EnrolmentsRelationManager::class, AccessRelationManager::class, CertificatesRelationManager::class, CpdEntriesRelationManager::class];
     }
 
     public static function getPages(): array

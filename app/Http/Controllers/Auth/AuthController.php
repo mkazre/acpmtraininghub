@@ -4,10 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\Webhook;
 use App\Support\WordPressPassword;
 use Illuminate\Auth\Events\PasswordReset;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -58,52 +56,6 @@ class AuthController extends Controller
         }
 
         return redirect()->intended(route('my-learning'));
-    }
-
-    public function showRegister(Request $request)
-    {
-        $this->rememberRedirect($request);
-
-        return view('auth.register');
-    }
-
-    public function register(Request $request)
-    {
-        $data = $request->validate([
-            'first_name' => 'required|string|max:80',
-            'last_name' => 'required|string|max:80',
-            'email' => 'required|email:rfc|max:190|unique:users,email',
-            'phone' => 'nullable|string|max:40',
-            'membership_grade' => 'nullable|string|max:80',
-            'member_no' => 'nullable|string|max:40',
-            'password' => ['required', 'confirmed', PasswordRule::min(8)->letters()->numbers()],
-            'terms' => 'accepted',
-            'marketing_opt_in' => 'nullable|boolean',
-        ], ['terms.accepted' => 'Please accept the terms and privacy policy.']);
-
-        $user = User::create([
-            'first_name' => $data['first_name'],
-            'last_name' => $data['last_name'],
-            'name' => $data['first_name'].' '.$data['last_name'],
-            'email' => strtolower($data['email']),
-            'phone' => $data['phone'] ?? null,
-            'membership_grade' => $data['membership_grade'] ?? null,
-            'member_no' => $data['member_no'] ?? null,
-            // Once Glue Up confirms memberships, typing a member number is no longer enough for member prices
-            'is_member' => ! empty($data['member_no']) && ! setting('glueup_sync_members', false),
-            'password' => Hash::make($data['password']),
-            'marketing_opt_in' => (bool) ($data['marketing_opt_in'] ?? false),
-        ]);
-        $user->assignRole('learner');
-        event(new Registered($user));
-        Webhook::dispatchEvent('user.registered', ['email' => $user->email, 'name' => $user->name]);
-
-        $guestSession = $request->session()->getId();
-        Auth::login($user);
-        $request->session()->regenerate();
-        $this->afterLogin($request, $user, $guestSession);
-
-        return redirect()->intended(route('my-learning'))->with('success', 'Welcome to the ACPM Training Hub, '.$user->first_name.'! Please check your inbox to verify your email address.');
     }
 
     public function logout(Request $request)
@@ -169,6 +121,7 @@ class AuthController extends Controller
         if (setting('glueup_sync_members', false)) {
             rescue(fn () => app(\App\Services\GlueUp\GlueUpSync::class)->link($user));
         }
+        rescue(fn () => app(\App\Services\CompanyService::class)->linkUser($user));
 
         return redirect()->route('my-learning')->with('success', 'Thank you, your email address is verified.');
     }

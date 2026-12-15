@@ -2,12 +2,14 @@
 @php
     $tabs = array_filter([
         'my-learning' => 'Dashboard',
+        'my-learning.access' => auth()->user()->accessGrants()->exists() ? 'My access' : null,
         'my-learning.certificates' => 'Certificates',
         'my-learning.cpd' => 'CPD record',
         'my-learning.notes' => 'Notes',
         'my-learning.saved' => 'Saved',
         'my-learning.achievements' => 'Achievements',
         'my-learning.orders' => 'Orders',
+        'company.index' => \App\Models\Company::managedBy(auth()->user())->exists() || auth()->user()->companyMemberships()->whereIn('status', ['invited', 'requested', 'active'])->exists() ? 'My company' : null,
         'team.index' => auth()->user()->ledGroups()->exists() ? 'My team' : null,
         'account.profile' => 'Profile',
     ]);

@@ -25,11 +25,11 @@
                                 <p class="m-0 font-semibold text-[17px]">{{ $p->name }}</p>
                                 <p class="m-0 text-[14px] text-acpm-muted">
                                     {{ \App\Models\Product::TYPES[$p->type] ?? '' }}@if($course && $course->cpd_credits > 0) · {{ $course->cpd_label }}@endif
-                                    @if($item->quantity > 1) · <strong class="text-acpm-ink">Team purchase: you will receive {{ $item->quantity }} seats to assign</strong>@endif
+                                    @if($p->type === 'tokens') · <strong class="text-acpm-ink">{{ ($p->token_rules['tokens'] ?? 1) * $item->quantity }} tokens for your corporate account</strong>@elseif($item->quantity > 1) · <strong class="text-acpm-ink">Team purchase: you will receive {{ $item->quantity }} seats to assign</strong>@endif
                                 </p>
                                 <div class="flex flex-wrap items-center gap-4 pt-1 text-[14px]">
                                     <form method="POST" action="{{ route('cart.update', $item) }}" class="flex items-center gap-2">@csrf @method('PATCH')
-                                        <label for="q{{ $item->id }}" class="text-acpm-muted">Seats</label>
+                                        <label for="q{{ $item->id }}" class="text-acpm-muted">{{ $p->type === 'tokens' ? (($p->token_rules['tokens'] ?? 1) > 1 ? 'Packs' : 'Tokens') : 'Seats' }}</label>
                                         <input id="q{{ $item->id }}" type="number" name="quantity" min="1" max="500" value="{{ $item->quantity }}" class="field !min-h-[38px] !w-[80px] !py-1 !px-2" onchange="this.form.submit()">
                                     </form>
                                     <form method="POST" action="{{ route('cart.remove', $item) }}">@csrf @method('DELETE')<button class="font-semibold text-acpm-muted hover:text-acpm-danger">Remove</button></form>

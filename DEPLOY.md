@@ -81,7 +81,7 @@ Open **https://acpmtraininghub.com** in a private window: you should see the new
    cd /home/acptrnhb/acpm-lms && /opt/cpanel/ea-php83/root/usr/bin/php artisan schedule:run >> /dev/null 2>&1
    ```
 
-   Click **Add New Cron Job**. Certificates and the other emails are sent immediately and don't depend on it.
+   Click **Add New Cron Job**. Certificates and account emails are sent immediately and do not depend on it. Email campaigns, requests to leads and the Glue Up update do need it.
 2. **Test email.** Log out, click **Forgot password**, enter your admin email, and check that the email arrives (look in spam too).
 3. **Review the imported courses** in `/admin` → **Programmes**:
    - The 17 drafts are unpublished, as on the old site.

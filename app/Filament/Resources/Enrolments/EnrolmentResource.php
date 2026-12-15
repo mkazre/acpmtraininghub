@@ -33,7 +33,7 @@ class EnrolmentResource extends Resource
         return $schema->columns(2)->components([
             Select::make('user_id')->relationship('user', 'name')->searchable()->required(),
             Select::make('course_id')->relationship('course', 'title')->searchable()->preload()->required(),
-            Select::make('source')->options(['admin' => 'Admin', 'free' => 'Free', 'purchase' => 'Purchase', 'group' => 'Group', 'bundle' => 'Bundle', 'gift' => 'Gift', 'import' => 'Imported'])->default('admin')->required(),
+            Select::make('source')->options(['admin' => 'Admin', 'free' => 'Free', 'purchase' => 'Purchase', 'group' => 'Group', 'bundle' => 'Bundle', 'gift' => 'Gift', 'import' => 'Imported', 'access' => 'Own choice', 'company' => 'Company token'])->default('admin')->required(),
             DateTimePicker::make('enrolled_at')->default(now())->native(false),
             DateTimePicker::make('expires_at')->native(false)->helperText('Blank = lifetime'),
             DateTimePicker::make('completed_at')->native(false),
@@ -56,7 +56,7 @@ class EnrolmentResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('course')->relationship('course', 'title')->searchable()->preload(),
-                SelectFilter::make('source')->options(['admin' => 'Admin', 'free' => 'Free', 'purchase' => 'Purchase', 'group' => 'Group', 'bundle' => 'Bundle', 'gift' => 'Gift', 'import' => 'Imported']),
+                SelectFilter::make('source')->options(['admin' => 'Admin', 'free' => 'Free', 'purchase' => 'Purchase', 'group' => 'Group', 'bundle' => 'Bundle', 'gift' => 'Gift', 'import' => 'Imported', 'access' => 'Own choice', 'company' => 'Company token']),
                 TernaryFilter::make('completed_at')->label('Completed')->nullable(),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()])

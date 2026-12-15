@@ -58,7 +58,8 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->hasAnyRole(['admin', 'editor', 'facilitator', 'group_leader']);
+        // Group leaders are customers who bought team seats: they use My team on the website, never the admin
+        return $this->hasAnyRole(['admin', 'editor', 'facilitator']);
     }
 
     public function getFilamentName(): string
@@ -124,6 +125,16 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
     public function ledGroups(): BelongsToMany
     {
         return $this->belongsToMany(Group::class, 'group_leaders');
+    }
+
+    public function accessGrants(): HasMany
+    {
+        return $this->hasMany(AccessGrant::class);
+    }
+
+    public function companyMemberships(): HasMany
+    {
+        return $this->hasMany(CompanyMember::class);
     }
 
     public function attendance(): HasMany

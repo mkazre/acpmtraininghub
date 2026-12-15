@@ -2,10 +2,13 @@
 
 namespace App\Services\GlueUp;
 
+use App\Models\Company;
+use App\Models\CompanyMember;
 use App\Models\GlueUpEvent;
 use App\Models\GlueUpMember;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\CompanyService;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -19,7 +22,7 @@ class GlueUpSync
     public function run(): array
     {
         $result = ['at' => now()->toIso8601String(), 'errors' => []];
-        foreach (['events' => 'glueup_sync_events', 'members' => 'glueup_sync_members'] as $part => $setting) {
+        foreach (['events' => 'glueup_sync_events', 'members' => 'glueup_sync_members', 'companies' => 'glueup_sync_companies'] as $part => $setting) {
             if (! setting($setting, false)) {
                 continue;
             }
@@ -124,6 +127,74 @@ class GlueUpSync
         return ['total' => count($seen), 'linked' => $linked];
     }
 
+    /**
+     * Corporate members, their administrator and their people. A company that signed up here itself is only
+     * matched when its main contact is the same person as in Glue Up; otherwise ACPM merges the two by hand.
+     *
+     * @return array{total: int, people: int}
+     */
+    public function companies(): array
+    {
+        $started = now()->startOfSecond();
+        $rows = $this->client->all('/membershipDirectory/corporateMemberships', ['projection' => [], 'filter' => [], 'order' => ['name' => 'asc']]);
+
+        $total = $people = 0;
+        foreach ($rows as $row) {
+            $name = Str::limit($this->text($row['name'] ?? ''), 250, '');
+            if (empty($row['id']) || $name === '') {
+                continue;
+            }
+            $admin = (array) ($row['adminContact'] ?? []);
+            $adminEmail = $this->email(Arr::get($admin, 'emailAddress.value'));
+            $company = Company::where('glueup_id', $row['id'])->first()
+                ?? ($adminEmail ? Company::whereNull('glueup_id')->where('search_name', Company::normalise($name))->where('contact_email', $adminEmail)->first() : null)
+                ?? new Company(['source' => 'glueup']);
+            $since = $row['startDate'] ?? null;
+            $company->fill([
+                'glueup_id' => $row['id'],
+                'glueup_membership_id' => $row['membershipId'] ?? null,
+                'name' => $company->name ?: $name,
+                'membership_type' => $this->text(Arr::get($row, 'membershipType.title')) ?: null,
+                'membership_status' => 'active',
+                'member_since' => is_numeric($since) ? Carbon::createFromTimestampMs($since, config('app.timezone')) : null,
+                'phone' => $company->phone ?: (Str::limit((string) Arr::get($admin, 'phoneNumber.value'), 60, '') ?: null),
+                'synced_at' => $started,
+            ]);
+            if (! $company->contact_user_id && $adminEmail) {
+                $company->fill(['contact_email' => $adminEmail, 'contact_name' => trim($this->text($admin['givenName'] ?? '').' '.$this->text($admin['familyName'] ?? '')) ?: null]);
+            }
+            $company->save();
+            $total++;
+
+            foreach ((array) ($row['members'] ?? []) as $person) {
+                $email = $this->email(Arr::get($person, 'emailAddress.value'));
+                if (! $email) {
+                    continue;
+                }
+                $member = CompanyMember::firstOrNew(['company_id' => $company->id, 'email' => $email], ['status' => 'listed', 'source' => 'glueup']);
+                $member->fill([
+                    'first_name' => $this->text($person['givenName'] ?? '') ?: $member->first_name,
+                    'last_name' => $this->text($person['familyName'] ?? '') ?: $member->last_name,
+                    'synced_at' => $started,
+                ])->save();
+                $people++;
+            }
+        }
+
+        if ($total) {
+            Company::whereNotNull('glueup_id')->where('synced_at', '<', $started)->update(['membership_status' => 'lapsed']);
+            // People who left before ever using the Training Hub; anyone with an account is for the main contact to remove
+            CompanyMember::where('source', 'glueup')->where('status', 'listed')->whereNull('user_id')->where('synced_at', '<', $started)->delete();
+        }
+
+        User::whereNotNull('email_verified_at')
+            ->where(fn ($q) => $q->whereIn('email', CompanyMember::where('status', 'listed')->select('email'))
+                ->orWhereIn('email', Company::whereNull('contact_user_id')->whereNotNull('contact_email')->select('contact_email')))
+            ->eachById(fn (User $user) => app(CompanyService::class)->linkUser($user));
+
+        return ['total' => $total, 'people' => $people];
+    }
+
     /** Gives a learner member status if their verified email address belongs to an active Glue Up member. */
     public function link(User $user): bool
     {
@@ -164,6 +235,13 @@ class GlueUpSync
         return setting('glueup_time_mode', 'clock') === 'instant'
             ? Carbon::createFromTimestampMs($ms, $zone)
             : Carbon::createFromTimestampMs($ms, '+08:00')->shiftTimezone($zone);
+    }
+
+    private function email(mixed $value): ?string
+    {
+        $email = strtolower(trim(is_string($value) ? $value : ''));
+
+        return filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
     }
 
     private function text(mixed $value): string

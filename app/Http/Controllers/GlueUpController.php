@@ -89,6 +89,7 @@ class GlueUpController extends AuthController
             $user->forceFill(['email_verified_at' => now(), 'password' => Hash::make(Str::random(40)), 'remember_token' => Str::random(60)])->save();
         }
         app(GlueUpSync::class)->link($user);
+        rescue(fn () => app(\App\Services\CompanyService::class)->linkUser($user, true));
 
         $guestSession = $request->session()->getId();
         Auth::login($user);

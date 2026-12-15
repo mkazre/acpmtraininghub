@@ -11,9 +11,9 @@ class Product extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['is_active' => 'boolean', 'sale_ends_at' => 'datetime'];
+    protected $casts = ['is_active' => 'boolean', 'sale_ends_at' => 'datetime', 'token_rules' => 'array'];
 
-    public const TYPES = ['course' => 'Single programme', 'bundle' => 'Bundle of programmes', 'seats' => 'Company seats (group purchase)'];
+    public const TYPES = ['course' => 'Single programme', 'bundle' => 'Bundle of programmes', 'seats' => 'Company seats (group purchase)', 'tokens' => 'Company tokens (corporate accounts)'];
 
     public function course(): BelongsTo
     {
