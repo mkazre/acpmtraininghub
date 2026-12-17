@@ -387,6 +387,13 @@ class AlertHooks
         });
     }
 
+    public static function storageFailed(string $why): void
+    {
+        rescue(fn () => self::raise('storage_failed', 'A file could not be sent to Bunny', [
+            'Reason: '.$why, 'The file is safe on the hosting. The website tries again by itself.',
+        ], url('/admin/bunny'), ['dedupe' => 'bunny', 'hours' => 12]), null, false);
+    }
+
     private static function system(): void
     {
         // The list under System, Notifications replaces the emails of the backup package itself

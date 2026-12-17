@@ -61,7 +61,7 @@ window.videoTracker = (cfg) => ({
         p.on('pause', (d) => { this.lastSent = 0; this.tick(d.seconds, d.duration); });
     },
     async bunny(iframe) {
-        await loadScript('https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js');
+        await loadScript('https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js');
         const p = new playerjs.Player(iframe);
         p.on('ready', () => {
             p.getDuration(d => { this.duration = d; if (cfg.start > 5) p.setCurrentTime(cfg.start); });

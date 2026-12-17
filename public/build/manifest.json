@@ -1,24 +1,33 @@
 {
-  "_jszip.min-DrA9orpK.js": {
-    "file": "assets/jszip.min-DrA9orpK.js",
-    "name": "jszip.min"
+  "__commonjsHelpers-Cpj98o6Y.js": {
+    "file": "assets/_commonjsHelpers-Cpj98o6Y.js",
+    "name": "_commonjsHelpers"
+  },
+  "_jszip.min-BSaxPFHN.js": {
+    "file": "assets/jszip.min-BSaxPFHN.js",
+    "name": "jszip.min",
+    "imports": [
+      "__commonjsHelpers-Cpj98o6Y.js"
+    ]
   },
   "node_modules/@aiden0z/pptx-renderer/dist/aiden0z-pptx-renderer.es.js": {
-    "file": "assets/aiden0z-pptx-renderer.es-DfJAHSL0.js",
+    "file": "assets/aiden0z-pptx-renderer.es-CWwDRJc5.js",
     "name": "aiden0z-pptx-renderer.es",
     "src": "node_modules/@aiden0z/pptx-renderer/dist/aiden0z-pptx-renderer.es.js",
     "isDynamicEntry": true,
     "imports": [
-      "_jszip.min-DrA9orpK.js"
+      "_jszip.min-BSaxPFHN.js",
+      "__commonjsHelpers-Cpj98o6Y.js"
     ]
   },
   "node_modules/docx-preview/dist/docx-preview.mjs": {
-    "file": "assets/docx-preview-CyytIKHe.js",
+    "file": "assets/docx-preview-DRyTuY8Z.js",
     "name": "docx-preview",
     "src": "node_modules/docx-preview/dist/docx-preview.mjs",
     "isDynamicEntry": true,
     "imports": [
-      "_jszip.min-DrA9orpK.js"
+      "_jszip.min-BSaxPFHN.js",
+      "__commonjsHelpers-Cpj98o6Y.js"
     ]
   },
   "node_modules/modern-screenshot/dist/index.mjs": {
@@ -53,7 +62,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app--2BBVP5L.css",
+    "file": "assets/app-BDbHgTyh.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -62,7 +71,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-Dazhz1ah.js",
+    "file": "assets/app-DKhnQ1Hv.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true
@@ -74,7 +83,7 @@
     "isEntry": true
   },
   "resources/js/material-converter.js": {
-    "file": "assets/material-converter-B39OjsvN.js",
+    "file": "assets/material-converter-ueZIdXgz.js",
     "name": "material-converter",
     "src": "resources/js/material-converter.js",
     "isEntry": true,
@@ -86,6 +95,15 @@
       "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs?url",
       "node_modules/docx-preview/dist/docx-preview.mjs",
       "node_modules/xlsx/xlsx.mjs"
+    ]
+  },
+  "resources/js/video-upload.js": {
+    "file": "assets/video-upload-B1eGigfM.js",
+    "name": "video-upload",
+    "src": "resources/js/video-upload.js",
+    "isEntry": true,
+    "imports": [
+      "__commonjsHelpers-Cpj98o6Y.js"
     ]
   }
 }

@@ -89,6 +89,7 @@ class LessonResource extends Resource
         return [
             TextInput::make('video_url')->label('Video URL')->url()->columnSpanFull()
                 ->helperText('YouTube, Vimeo, Bunny Stream or a direct .mp4 link. Progress is tracked automatically.'),
+            Fields::videoUpload('video_url'),
             TextInput::make('video_duration_seconds')->label('Duration (seconds)')->numeric()->helperText('Used to verify learners really watched.'),
             Toggle::make('video_completion_required')->label('Must watch to the end')->inline(false),
         ];

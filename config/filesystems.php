@@ -30,9 +30,12 @@ return [
 
     'disks' => [
 
+        // The names tell App\Services\Bunny which zone holds the files once Bunny is set up
         'local' => [
             'driver' => 'local',
+            'name' => 'local',
             'root' => storage_path('app/private'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/private-files', // only with a signature
             'serve' => true,
             'throw' => false,
             'report' => false,
@@ -40,6 +43,7 @@ return [
 
         'public' => [
             'driver' => 'local',
+            'name' => 'public',
             'root' => storage_path('app/public'),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',

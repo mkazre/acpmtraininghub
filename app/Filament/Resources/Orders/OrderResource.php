@@ -164,7 +164,7 @@ class OrderResource extends Resource
             ->action(function (Order $r, OrderService $svc) {
                 $path = ($r->invoice_path && Storage::disk('local')->exists($r->invoice_path)) ? $r->invoice_path : $svc->generateInvoice($r);
 
-                return response()->download(Storage::disk('local')->path($path), basename($path));
+                return Storage::disk('local')->download($path, basename($path));
             });
     }
 

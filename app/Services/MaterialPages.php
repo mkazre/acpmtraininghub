@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Storage;
 /**
  * "View online only" materials. The original file is never sent to learners: a staff browser turns it
  * into page images once (resources/js/material-converter.js), and learners get those images one at a
- * time, each stamped with their own details. Pages live in storage/app/private/material-pages/{key}.
+ * time, each stamped with their own details. Pages live on the private disk in material-pages/{key}, which
+ * may be at Bunny; the small meta.json always stays on the hosting.
  */
 class MaterialPages
 {
@@ -54,16 +55,18 @@ class MaterialPages
         File::put($this->dir($path).'/meta.json', json_encode($meta), true);
     }
 
+    /** Place of one page on the private disk. */
     public function pageFile(string $path, int $page): string
     {
-        return $this->dir($path).'/'.$page.'.jpg';
+        return 'material-pages/'.self::key($path).'/'.$page.'.jpg';
     }
 
     /** Pages already stored without a gap, so an interrupted conversion continues where it stopped. */
     public function storedPages(string $path): int
     {
+        $files = array_flip(Storage::disk('local')->files('material-pages/'.self::key($path)));
         $n = 0;
-        while (is_file($this->pageFile($path, $n + 1))) {
+        while (isset($files[$this->pageFile($path, $n + 1)])) {
             $n++;
         }
 
@@ -97,10 +100,11 @@ class MaterialPages
     /** One page as JPEG bytes with the reader's details repeated across it. */
     public function stampedPage(string $path, int $page, ?User $user): string
     {
-        $file = $this->pageFile($path, $page);
-        $img = $user && setting('protect_watermark', true) ? @imagecreatefromjpeg($file) : false;
+        $bytes = (string) Storage::disk('local')->get($this->pageFile($path, $page));
+        abort_if($bytes === '', 503, 'The page could not be loaded. Please try again in a minute.');
+        $img = $user && setting('protect_watermark', true) ? @imagecreatefromstring($bytes) : false;
         if (! $img) {
-            return (string) file_get_contents($file);
+            return $bytes;
         }
 
         $w = imagesx($img);

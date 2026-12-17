@@ -1,0 +1,1 @@
+<div style="position:relative;aspect-ratio:16/9;background:#0B1526"><iframe src="{{ $src }}" title="Video" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>

@@ -88,7 +88,7 @@ class AssetResource extends Resource
             ->recordActions([
                 Action::make('copy')->label('URL')->icon(Heroicon::OutlinedLink)->color('gray')
                     ->action(fn () => null)
-                    ->extraAttributes(fn (Asset $r) => ['x-on:click.prevent' => 'navigator.clipboard.writeText('.json_encode($r->url).'); $tooltip("Copied", { timeout: 1500 })']),
+                    ->extraAttributes(fn (Asset $r) => ['x-on:click.prevent' => 'navigator.clipboard.writeText('.\Illuminate\Support\Js::from($r->url).'); $tooltip(\'Copied\', { timeout: 1500 })']),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

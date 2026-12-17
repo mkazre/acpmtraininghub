@@ -4,6 +4,7 @@ use App\Http\Controllers\AccessController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\BuilderController;
 use App\Http\Controllers\Admin\MaterialPagesController;
+use App\Http\Controllers\StoredFileController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\CartController;
@@ -172,6 +173,12 @@ Route::middleware('auth')->group(function () {
 });
 Route::get('/admin/impersonate/{user}', [MiscController::class, 'impersonate'])->middleware(['auth', 'role:admin'])->name('impersonate.start');
 
+// ── Files at Bunny ──
+// Addresses in older pages start with /storage. When the file is no longer on the hosting, it is at Bunny.
+Route::get('/storage/{path}', [StoredFileController::class, 'public'])->where('path', '.*')->name('stored.public');
+Route::get('/admin/files/{path}', [StoredFileController::class, 'admin'])->where('path', '.*')->middleware(['auth', 'role:admin|editor|facilitator'])->name('admin.file');
+Route::post('/admin/videos/upload', [StoredFileController::class, 'startVideo'])->middleware(['auth', 'role:admin|editor|facilitator', 'throttle:60,1'])->name('admin.videos.upload');
+
 // ── Preparing "view online only" materials (staff browser → page images) ──
 Route::prefix('admin/material-pages')->middleware(['auth', 'role:admin|editor|facilitator'])->name('material-pages.')->group(function () {
     Route::post('/next', [MaterialPagesController::class, 'next'])->name('next');
@@ -194,4 +201,4 @@ Route::prefix('admin/builder')->middleware(['auth', 'role:admin|editor'])->name(
 Route::get('/contact-us', [PageController::class, 'contact'])->name('contact');
 
 // ── Builder pages: catch-all (must stay last) ─────────────
-Route::get('/{path}', [PageController::class, 'show'])->where('path', '^(?!admin|livewire|storage|build|api).*$')->name('pages.show');
+Route::get('/{path}', [PageController::class, 'show'])->where('path', '^(?!admin|livewire|storage|private-files|build|api).*$')->name('pages.show');

@@ -17,6 +17,7 @@ use App\Services\CompanyService;
 use App\Services\EnrolmentService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
+use App\Services\Bunny\LocalCopy;
 use Illuminate\Support\Facades\Storage;
 
 class OrderService
@@ -93,7 +94,7 @@ class OrderService
                     'Your tax invoice '.$order->invoice_number.' is attached and available in your account.',
                 ],
                 'action' => ['Go to my learning', route('my-learning')],
-                'attach' => $order->invoice_path ? ['path' => Storage::disk('local')->path($order->invoice_path), 'as' => 'Tax invoice '.$order->invoice_number.'.pdf'] : null,
+                'attach' => $order->invoice_path ? ['path' => rescue(fn () => LocalCopy::path('local', $order->invoice_path), ''), 'as' => 'Tax invoice '.$order->invoice_number.'.pdf'] : null,
             ]));
 
             return $order;

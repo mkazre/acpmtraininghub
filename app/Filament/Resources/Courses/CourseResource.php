@@ -11,6 +11,7 @@ use App\Filament\Resources\Courses\RelationManagers\EnrolmentsRelationManager;
 use App\Filament\Resources\Courses\RelationManagers\LiveSessionsRelationManager;
 use App\Filament\Support\Fields;
 use App\Models\Course;
+use App\Services\Bunny\VideoLibrary;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -103,6 +104,7 @@ class CourseResource extends Resource
                             Fields::image('featured_image', 'Featured image', 'courses')
                                 ->helperText('Shown on programme cards and on the programme page. With a video below, it becomes the video\'s cover picture.'),
                             Fields::videoUrl('featured_video_url', 'Featured video link (optional)'),
+                            Fields::videoUpload('featured_video_url'),
                             Fields::videoFile('featured_video_file', 'Or upload a featured video', 'courses/videos'),
                         ]),
                     ]),
@@ -151,6 +153,7 @@ class CourseResource extends Resource
             Select::make('type')->options(static::GALLERY_TYPES)->default('image')->required()->native(false)->selectablePlaceholder(false)->live(),
             TextInput::make('caption')->maxLength(200)->helperText('Optional. Shown under the slide.'),
             Fields::videoUrl('video_url')->required(fn (Get $get) => $type($get) === 'video_link')->visible(fn (Get $get) => $type($get) === 'video_link')->columnSpanFull(),
+            Fields::videoUpload('video_url')->visible(fn (Get $get) => VideoLibrary::ready() && $type($get) === 'video_link'),
             Fields::videoFile('video_file', 'Video file', 'courses/videos')->required(fn (Get $get) => $type($get) === 'video_file')->visible(fn (Get $get) => $type($get) === 'video_file')->columnSpanFull(),
             Fields::image('image', 'Image', 'courses/gallery')->label(fn (Get $get) => $type($get) === 'image' ? 'Image' : 'Cover picture (optional)')
                 ->required(fn (Get $get) => $type($get) === 'image')->columnSpanFull(),

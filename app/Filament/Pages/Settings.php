@@ -10,6 +10,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -53,6 +54,7 @@ class Settings extends Page
         'payment_gateways' => ['payfast', 'eft'], 'vat_rate' => 15, 'vat_number' => '[ACPM VAT number]', 'vat_note' => 'Prices include 15% VAT.', 'invoice_prefix' => 'INV',
         'eft_enabled' => true, 'eft_instructions' => null,
         'copy_protection' => true, 'protect_no_copy' => true, 'protect_no_print' => true, 'protect_watermark' => true, 'protect_devtools' => true, 'protect_stamp_pdfs' => true, 'single_session' => true,
+        'video_quality' => '720',
         'disabled_notifications' => [],
         'google_analytics_id' => null, 'global_css' => null, 'robots_txt' => null, 'discourage_search' => false, 'cookie_consent' => true, 'a11y_toolbar' => true,
         'maintenance_mode' => false, 'maintenance_message' => 'The Training Hub is being upgraded. Please check back shortly.',
@@ -126,6 +128,14 @@ class Settings extends Page
                     Toggle::make('protect_devtools')->label('Blur content when developer tools open'),
                     Toggle::make('protect_stamp_pdfs')->label('Stamp downloaded PDFs with learner details'),
                     Toggle::make('single_session')->label('One active login per account (stops account sharing)'),
+                ]),
+                Tab::make('Videos')->icon(Heroicon::OutlinedPlayCircle)->schema([
+                    Radio::make('video_quality')->label('Highest video quality')->required()->options(['480' => '480p: cheapest', '720' => '720p: recommended', '1080' => '1080p: sharpest'])
+                        ->descriptions(['480' => 'About half the cost of 720p. Small text on slides can look soft.', '720' => 'Clear slides and speakers.', '1080' => 'About twice the cost of 720p.'])
+                        ->helperText('For videos uploaded to Bunny from this website, from now on. Higher versions are not made, so a 1080p file is never served above your choice. Learners on a slow connection get a lower version. YouTube, Vimeo and other links choose their own quality.'),
+                    Actions::make([
+                        Action::make('videos')->label('Open Videos to lower existing ones')->icon(Heroicon::OutlinedFilm)->color('gray')->url(fn () => url('/admin/videos')),
+                    ]),
                 ]),
                 Tab::make('Emails')->icon(Heroicon::OutlinedEnvelope)->schema([
                     CheckboxList::make('disabled_notifications')->label('Turn OFF these automatic emails to learners')->helperText('Messages to ACPM staff are under System, Notifications.')->columns(2)

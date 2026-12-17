@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Setting;
+use App\Services\Bunny\FileMover;
 use App\Services\Memberships;
 use App\Services\StaffAlerts;
 use Illuminate\Support\Facades\Schedule;
@@ -26,6 +27,9 @@ Schedule::command('acpm:send-campaigns')->everyMinute()->withoutOverlapping(10);
 
 // Emails to ACPM staff: the daily summary and messages that could not be sent before
 Schedule::call(fn () => app(StaffAlerts::class)->tick())->name('staff-alerts')->everyFiveMinutes();
+
+// Finishes work at Bunny that could not be done at the time
+Schedule::call(fn () => app(FileMover::class)->tidy())->name('bunny-files')->everyTenMinutes()->withoutOverlapping(15);
 
 Schedule::command('backup:clean')->dailyAt('01:30');
 Schedule::command('backup:run')->dailyAt('02:00')->withoutOverlapping();

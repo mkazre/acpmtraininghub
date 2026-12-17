@@ -59,7 +59,7 @@ class CertificateResource extends Resource
                     ->action(function (Certificate $r, CertificateService $svc) {
                         $path = ($r->pdf_path && Storage::disk('local')->exists($r->pdf_path)) ? $r->pdf_path : $svc->render($r);
 
-                        return response()->download(Storage::disk('local')->path($path), $r->number.'.pdf');
+                        return Storage::disk('local')->download($path, $r->number.'.pdf');
                     }),
                 ActionGroup::make([
                     Action::make('verify')->label('Public verify page')->icon(Heroicon::OutlinedCheckBadge)->url(fn (Certificate $r) => route('certificates.verify', $r->number), shouldOpenInNewTab: true),

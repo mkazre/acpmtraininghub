@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Services\Bunny\VideoLibrary;
 use App\Support\Media;
 use App\Support\Money;
 use Filament\Forms\Components\DateTimePicker;
@@ -11,6 +12,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ViewField;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\TextColumn;
@@ -64,6 +66,13 @@ class Fields
                     $fail('This link cannot be played here. Use a YouTube, Vimeo, Bunny Stream or direct .mp4 link to the video itself.');
                 }
             });
+    }
+
+    /** Sends a video from the browser straight to Bunny Stream and puts its link in the field with this name. */
+    public static function videoUpload(string $target): ViewField
+    {
+        return ViewField::make($target.'_upload')->hiddenLabel()->dehydrated(false)->view('filament.video-upload')->viewData(['target' => $target])
+            ->visible(fn () => VideoLibrary::ready())->columnSpanFull();
     }
 
     public static function videoFile(string $name, string $label = 'Video file', string $dir = 'videos'): FileUpload

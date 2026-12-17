@@ -96,6 +96,7 @@ class AlertEvents
             'todo' => ['Work still waiting for ACPM', 'daily', 'Assignments, essays, EFT orders, requests and reviews nobody has handled.'],
             'backup_failed' => ['Backup failed or too old', 'now', null],
             'backup_done' => ['Backup made', 'off', null],
+            'storage_failed' => ['Files could not be sent to Bunny', 'now', 'They stay on the hosting and are sent later.'],
             'glueup_failed' => ['Glue Up update failed', 'now', null],
             'webhook_failed' => ['Link to another system failed', 'daily', 'A webhook did not get a good answer.'],
             'site_error' => ['Error on the website', 'daily', 'Each error once a day, without personal details.'],

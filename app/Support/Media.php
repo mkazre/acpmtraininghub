@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\Bunny\VideoLibrary;
 use Illuminate\Support\Facades\Storage;
 
 class Media
@@ -33,7 +34,7 @@ class Media
             return ['provider' => 'vimeo', 'id' => $m[1], 'src' => 'https://player.vimeo.com/video/'.$m[1].'?dnt=1'.$h];
         }
         if (preg_match('~(?:iframe|player)\.mediadelivery\.net/(?:embed|play)/(\d+)/([\w-]+)~', $url, $m)) {
-            return ['provider' => 'bunny', 'id' => $m[2], 'src' => 'https://iframe.mediadelivery.net/embed/'.$m[1].'/'.$m[2].'?autoplay=false&preload=true'];
+            return ['provider' => 'bunny', 'id' => $m[2], 'src' => 'https://iframe.mediadelivery.net/embed/'.$m[1].'/'.$m[2].'?autoplay=false&preload=false&levelCap=true'.VideoLibrary::token($m[1], $m[2])];
         }
         if (preg_match('~\.(mp4|webm|m3u8)(\?|$)~i', $url)) {
             return ['provider' => 'file', 'id' => null, 'src' => $url];

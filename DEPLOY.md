@@ -116,6 +116,20 @@ New exports can be imported at any time: records that are already there are reco
 - **Leads become members** with **Make member** on the Leads page once they have paid, or by themselves when Glue Up lists them as an active member.
 - **ID numbers** are stored encrypted with the `APP_KEY` in `.env`. Keep a safe copy of that key: without it the ID numbers cannot be read again.
 
+## Files and videos at Bunny
+
+1. Download a full backup in cPanel first.
+2. In the admin panel, open **System → Bunny storage**. Fill in the two storage zones, the pull zone address and the video library, then **Save** and click **Test connection**.
+3. Switch on **Save new files at Bunny** and save. Refresh the page.
+4. Click **Move existing files** and keep the page open. It can be stopped and continued.
+5. Open a few materials, images and certificates. Then click **Free up space on the hosting**. Each file is compared with the copy at Bunny before it is removed.
+6. **Delete old full backups** removes the daily copies of the whole website that used to pile up on the hosting. From this version on, the daily backup holds the database only and is stored at Bunny.
+
+- The highest video quality (480p, 720p or 1080p) is under **System → Settings → Videos**. Videos are managed under **Learning → Videos**.
+- If Bunny cannot be reached, new files stay on the hosting and are sent later by the cron job.
+- The private storage zone must never be connected to a pull zone.
+- The website knows which files are at Bunny from its database. Do not rename or move files in the Bunny dashboard.
+
 ## Still to do after launch
 
 - **Quiz answers.** WordPress exports don't include them. In the new site's admin, open **Quizzes → Import old answers → Import answers**. It reads them from the old site on the same server. Until then, learners can't pass the imported quizzes or receive certificates.

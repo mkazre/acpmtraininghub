@@ -94,7 +94,7 @@ class ViewOnlyMaterialsTest extends TestCase
 
         $page = $this->get($this->link('materials.view', $user))->assertOk()->assertJson(['status' => 'ready', 'width' => 800])->json('pages.0');
         $body = $this->get($page)->assertOk()->assertHeader('Content-Type', 'image/jpeg')->getContent();
-        $this->assertNotSame(file_get_contents(app(MaterialPages::class)->pageFile(self::PATH, 1)), $body);
+        $this->assertNotSame(Storage::disk('local')->get(app(MaterialPages::class)->pageFile(self::PATH, 1)), $body);
     }
 
     public function test_pages_are_refused_to_everyone_else(): void

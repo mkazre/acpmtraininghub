@@ -78,7 +78,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.theme-overrides'))
             ->renderHook(PanelsRenderHook::SCRIPTS_BEFORE, fn () => view('components.session-keeper'))
-            ->renderHook(PanelsRenderHook::BODY_END, fn () => auth()->user()?->hasAnyRole(['admin', 'editor', 'facilitator']) ? view('filament.material-converter') : '')
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => auth()->user()?->hasAnyRole(['admin', 'editor', 'facilitator']) ? view('filament.material-converter')->render().view('filament.video-upload-script')->render() : '')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')

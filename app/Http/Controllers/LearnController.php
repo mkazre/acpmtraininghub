@@ -13,6 +13,7 @@ use App\Services\MaterialPages;
 use App\Services\PdfStamper;
 use App\Services\ProgressService;
 use Illuminate\Database\Eloquent\Model;
+use App\Services\Bunny\LocalCopy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -172,7 +173,7 @@ class LearnController extends Controller
 
         // Stamp PDFs with the learner's identity when protection is on
         if (setting('protect_stamp_pdfs', true) && str_ends_with(strtolower($path), '.pdf') && $request->user()) {
-            $stamped = app(PdfStamper::class)->stamp(Storage::disk($disk)->path($path), $request->user());
+            $stamped = app(PdfStamper::class)->stamp(LocalCopy::path($disk, $path), $request->user());
             if ($stamped) {
                 return response()->download($stamped, $m['name'] ?? basename($path))->deleteFileAfterSend();
             }

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Services\MaterialPages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
 /** Used by the staff browser that turns view-only files into page images. */
@@ -50,8 +49,8 @@ class MaterialPagesController extends Controller
         abort_unless(Cache::get('material-pages:'.$key, $data['owner']) === $data['owner'], 409);
         Cache::put('material-pages:'.$key, $data['owner'], 180);
 
-        File::ensureDirectoryExists($this->pages->dir($path));
-        $request->file('image')->move($this->pages->dir($path), $page.'.jpg');
+        $file = $this->pages->pageFile($path, $page);
+        Storage::disk('local')->putFileAs(dirname($file), $request->file('image'), basename($file));
 
         return response()->json(['ok' => true]);
     }
@@ -61,7 +60,7 @@ class MaterialPagesController extends Controller
         $path = $this->path($key);
         $data = $request->validate(['pages' => 'required|integer|min:1|max:'.MaterialPages::MAX_PAGES]);
         abort_unless($this->pages->storedPages($path) >= $data['pages'], 422);
-        [$w, $h] = getimagesize($this->pages->pageFile($path, 1));
+        [$w, $h] = getimagesizefromstring((string) Storage::disk('local')->get($this->pages->pageFile($path, 1)));
         $this->pages->writeMeta($path, ['status' => 'ready', 'pages' => (int) $data['pages'], 'width' => $w, 'height' => $h]);
         Cache::forget('material-pages:'.$key);
 
