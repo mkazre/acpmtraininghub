@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Commerce\CartService;
 use App\Services\CompanyService;
-use App\Services\GlueUp\GlueUpSync;
+use App\Services\Memberships;
 use App\Support\WordPressPassword;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\PasswordReset;
@@ -123,9 +123,7 @@ class AuthController extends Controller
             $user->markEmailAsVerified();
             event(new Verified($user));
         }
-        if (setting('glueup_sync_members', false)) {
-            rescue(fn () => app(GlueUpSync::class)->link($user));
-        }
+        rescue(fn () => app(Memberships::class)->link($user));
         rescue(fn () => app(CompanyService::class)->linkUser($user));
 
         return redirect()->route('my-learning')->with('success', 'Thank you, your email address is verified.');

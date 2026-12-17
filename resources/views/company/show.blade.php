@@ -31,7 +31,7 @@
             <div class="card p-6"><p class="m-0 text-[14px] text-acpm-muted">{{ $label }}</p><p class="m-0 font-heading text-[36px] font-semibold leading-[1.2]">{{ $number }}</p><p class="m-0 text-[13px] text-acpm-muted">{{ $note }}</p></div>
         @endforeach
         <div class="card p-6"><p class="m-0 text-[14px] text-acpm-muted">ACPM corporate membership</p>
-            <p class="m-0 font-heading text-[24px] font-semibold leading-[1.3] mt-1">{{ $company->membership_status ? ucfirst($company->membership_status) : 'Not a member' }}</p>
+            <p class="m-0 font-heading text-[24px] font-semibold leading-[1.3] mt-1">{{ $company->membership_status ? (\App\Models\GlueUpMember::STATUSES[$company->membership_status] ?? ucfirst($company->membership_status)) : 'Not a member' }}</p>
             <p class="m-0 text-[13px] text-acpm-muted">{{ $company->membership_type ?: 'You can use tokens without a membership' }}</p></div>
     </div>
 

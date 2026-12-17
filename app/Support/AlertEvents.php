@@ -20,7 +20,9 @@ class AlertEvents
             'user_password' => ['Password changed or reset', 'off', 'The password itself is never shown.'],
             'user_deleted' => ['Account deleted', 'now', 'By the person themselves or by staff.'],
             'member_new' => ['New ACPM members found in Glue Up', 'daily', null],
-            'member_lapsed' => ['ACPM members no longer in Glue Up', 'daily', null],
+            'lead_converted' => ['Lead became an ACPM member', 'now', 'By staff or because they joined in Glue Up.'],
+            'member_due' => ['Memberships due for renewal', 'now', 'Their last day has passed and the grace period is running.'],
+            'member_lapsed' => ['Memberships lapsed', 'now', 'The grace period is over and member prices have stopped.'],
         ]],
         'corporate' => ['Corporate accounts and tokens', [
             'company_new' => ['New corporate account', 'now', 'Also says when the name already exists and ACPM needs to check it.'],
@@ -74,7 +76,7 @@ class AlertEvents
         'marketing' => ['Forms and marketing', [
             'form' => ['Website form sent in', 'now', 'Contact forms and all other forms.'],
             'lead_new' => ['Lead added', 'daily', null],
-            'lead_import' => ['Leads imported', 'daily', null],
+            'lead_import' => ['Leads or Glue Up records imported', 'daily', null],
             'consent_yes' => ['Someone agreed to marketing', 'daily', null],
             'consent_no' => ['Someone opted out of marketing', 'daily', null],
             'campaign_done' => ['Marketing email finished sending', 'now', 'With the number sent and not sent.'],

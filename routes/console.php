@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Setting;
+use App\Services\Memberships;
 use App\Services\StaffAlerts;
 use Illuminate\Support\Facades\Schedule;
 
@@ -15,6 +16,9 @@ Schedule::command('acpm:nudge-inactive')->weeklyOn(2, '09:00')->withoutOverlappi
 Schedule::command('acpm:cart-reminders')->hourly()->withoutOverlapping();
 
 Schedule::command('acpm:glueup-sync')->hourlyAt(20)->withoutOverlapping();
+
+// ACPM membership renewal reminders, when switched on: a few at a time because of the hosting company's hourly limit
+Schedule::call(fn () => app(Memberships::class)->remind())->name('membership-reminders')->everyFiveMinutes()->between('07:00', '19:00')->withoutOverlapping();
 
 // Shows the admin panel that the cron job works, and sends campaign emails in small batches
 Schedule::call(fn () => Setting::put('scheduler_seen_at', now()->toIso8601String()))->name('scheduler-seen')->everyMinute();

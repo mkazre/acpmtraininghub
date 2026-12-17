@@ -9,10 +9,13 @@ use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Filament\Resources\Companies\RelationManagers\BatchesRelationManager;
 use App\Filament\Resources\Companies\RelationManagers\GrantsRelationManager;
 use App\Filament\Resources\Companies\RelationManagers\MembersRelationManager;
+use App\Filament\Support\PersonFields;
 use App\Models\Company;
+use App\Models\GlueUpMember;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -70,9 +73,25 @@ class CompanyResource extends Resource
                 TextInput::make('address'),
                 Toggle::make('is_listed')->label('Suggest this company at sign-up')->default(true)->helperText('Only the name is shown to the public.'),
                 Textarea::make('notes')->label('Internal notes')->rows(2)->columnSpanFull(),
-                Text::make(fn (?Company $record) => $record?->glueup_id
-                    ? 'From Glue Up: '.($record->membership_type ?: 'corporate member').', '.$record->membership_status.($record->member_since ? ', member since '.$record->member_since->format('j F Y') : '').'.'
-                    : 'Not linked to Glue Up.')->hiddenOn('create'),
+            ]),
+            Section::make('ACPM corporate membership')->columns(2)->columnSpanFull()->collapsible()->schema([
+                Select::make('membership_status')->label('Status')->options(GlueUpMember::STATUSES)->placeholder('Not a member')->live()->helperText('With a "Valid until" date, the status follows that date and the renewal rules under ACPM members.'),
+                TextInput::make('membership_type')->label('Membership')->datalist(['Full Corporate Member', 'Associate Corporate Member'])->maxLength(120),
+                TextInput::make('member_no')->label('Membership number')->maxLength(60),
+                DatePicker::make('membership_expires_at')->label('Valid until')->native(false)->displayFormat('j F Y'),
+                DatePicker::make('member_since')->label('Member since')->native(false)->displayFormat('j F Y'),
+                TextInput::make('certificate_url')->label('PrivySeal certificate link')->url()->maxLength(300),
+            ]),
+            Section::make('More details')->columns(2)->columnSpanFull()->collapsed()->schema([
+                TextInput::make('email')->label('General email')->email()->maxLength(190), TextInput::make('website')->url()->maxLength(190),
+                TextInput::make('contact_phone')->label('Phone of the contact person')->maxLength(60), TextInput::make('city')->maxLength(120),
+                TextInput::make('province')->datalist(PersonFields::PROVINCES)->maxLength(60), TextInput::make('postal_code')->maxLength(30),
+                TextInput::make('country')->maxLength(60), Toggle::make('is_sponsor')->label('Event sponsor')->inline(false),
+                Text::make(fn (?Company $record) => match (true) {
+                    (bool) $record?->glueup_id => 'Connected to Glue Up.',
+                    (bool) $record?->glueup_company_id => 'From the Glue Up export'.($record->glueup_created_at ? ', in Glue Up since '.$record->glueup_created_at->format('j F Y') : '').'.',
+                    default => 'Not linked to Glue Up.',
+                })->columnSpanFull()->hiddenOn('create'),
             ]),
         ]);
     }
@@ -85,17 +104,19 @@ class CompanyResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->sortable()->weight('semibold')->wrap(),
                 TextColumn::make('contact_email')->label('Main contact')->state(fn (Company $r) => $r->contact?->name ?? $r->contact_name ?? '—')
-                    ->description(fn (Company $r) => $r->contact ? $r->contact->email : ($r->contact_email ? $r->contact_email.' (no account yet)' : null))->searchable(),
+                    ->description(fn (Company $r) => $r->contact ? $r->contact->email : ($r->contact_email ? $r->contact_email : null))->searchable(),
                 TextColumn::make('members_count')->label('People')->alignCenter()->sortable(),
                 TextColumn::make('tokens')->label('Tokens left')->state(fn (Company $r) => ($t = $r->tokenSummary())['available'].' of '.$t['total'])->alignCenter(),
-                TextColumn::make('membership_status')->label('ACPM membership')->badge()->placeholder('None')->formatStateUsing(fn ($state) => ucfirst($state))
-                    ->color(fn ($state) => $state === 'active' ? 'success' : 'warning')->description(fn (Company $r) => $r->membership_type),
+                TextColumn::make('membership_status')->label('ACPM membership')->badge()->placeholder('None')->formatStateUsing(fn ($state) => GlueUpMember::STATUSES[$state] ?? $state)
+                    ->color(fn ($state) => ['active' => 'success', 'due' => 'warning'][$state] ?? 'gray')
+                    ->description(fn (Company $r) => implode(', ', array_filter([str_replace(' Corporate Member', '', (string) $r->membership_type), $r->membership_expires_at ? 'until '.$r->membership_expires_at->format('j M Y') : null]))),
                 TextColumn::make('status')->badge()->formatStateUsing(fn ($state) => Company::STATUSES[$state] ?? $state)
                     ->color(fn ($state) => match ($state) { 'active' => 'success', 'pending' => 'warning', default => 'danger' }),
             ])
             ->filters([
                 SelectFilter::make('status')->options(Company::STATUSES),
-                SelectFilter::make('membership_status')->label('ACPM membership')->options(['active' => 'Active', 'lapsed' => 'Lapsed']),
+                SelectFilter::make('membership_status')->label('ACPM membership')->options(GlueUpMember::STATUSES),
+                SelectFilter::make('province')->multiple()->options(fn () => Company::whereNotNull('province')->distinct()->orderBy('province')->pluck('province', 'province')),
             ])
             ->recordActions([EditAction::make()]);
     }

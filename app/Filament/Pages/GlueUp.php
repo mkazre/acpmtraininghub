@@ -44,7 +44,7 @@ class GlueUp extends Page
     /** Setting keys edited here => default. The private key is kept apart: it is stored encrypted and never shown. */
     private const DEFAULTS = [
         'glueup_public_key' => null, 'glueup_organization_id' => '4486', 'glueup_time_mode' => 'clock',
-        'glueup_sync_events' => false, 'glueup_sync_members' => false, 'glueup_sync_companies' => false, 'glueup_remove_lapsed' => false, 'glueup_sign_in' => false,
+        'glueup_sync_events' => false, 'glueup_sync_members' => false, 'glueup_sync_companies' => false, 'glueup_sign_in' => false,
     ];
 
     public static function canAccess(): bool
@@ -72,9 +72,8 @@ class GlueUp extends Page
             ]),
             Section::make('What to use')->schema([
                 Toggle::make('glueup_sync_events')->label('Show Glue Up events on the Events page')->helperText('Adds the page /events. "Register" opens the event in Glue Up.'),
-                Toggle::make('glueup_sync_members')->label('Recognise ACPM members automatically')->helperText('Learners whose verified email address is in the Glue Up membership directory get member status and member prices. New learners can then no longer get member prices by only typing a member number.'),
-                Toggle::make('glueup_sync_companies')->label('Copy corporate members and their staff')->helperText('Fills Corporate accounts with each company, its administrator as main contact, its membership status and its people. Leads are not available through this connection: import them under Marketing, Leads.'),
-                Toggle::make('glueup_remove_lapsed')->label('Remove member prices when someone leaves the directory')->helperText('Only affects learners recognised through Glue Up. Switch on once the member count below looks right.'),
+                Toggle::make('glueup_sync_members')->label('Recognise ACPM members automatically')->helperText('Learners whose verified email address is in the Glue Up membership directory get member status and member prices. People you already imported are recognised and keep their details, new members are added, and a lead who joined becomes a member. Someone who leaves the directory is first due for renewal and then lapses, by the renewal rules under ACPM members.'),
+                Toggle::make('glueup_sync_companies')->label('Copy corporate members and their staff')->helperText('Fills Corporate accounts with each company, its administrator as main contact, its membership status and its people. Glue Up does not give leads through this connection: export the contacts there now and then, and add the file under System, Import from Glue Up. Only new ones are added.'),
                 Toggle::make('glueup_sign_in')->label('Show "Log in with Glue Up" on the login page'),
             ]),
             Section::make('Last update')->schema([Text::make(fn () => $this->summary())]),

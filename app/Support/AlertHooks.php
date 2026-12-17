@@ -124,7 +124,7 @@ class AlertHooks
     private static function corporate(): void
     {
         self::on(Company::class, 'created', function (Company $c) {
-            if ($c->source === 'glueup') {
+            if (in_array($c->source, ['glueup', 'import'])) {
                 return;
             }
             $by = auth()->user();

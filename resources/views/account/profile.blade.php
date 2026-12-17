@@ -1,11 +1,11 @@
 <x-layout.account title="Profile" heading="Edit profile" eyebrow="My account">
     <div class="flex flex-wrap gap-8 items-start">
-        <form method="POST" action="{{ route('account.profile.update') }}" enctype="multipart/form-data" class="flex-[999_1_560px] card p-8 grid sm:grid-cols-2 gap-5">
+        <form method="POST" action="{{ route('account.profile.update') }}" enctype="multipart/form-data" class="flex-[999_1_560px] min-w-0 card p-8 grid sm:grid-cols-2 gap-5">
             @csrf @method('PUT')
             <h2 class="sm:col-span-2 h-app !text-[22px]">Personal details</h2>
             <div class="sm:col-span-2 flex items-center gap-5">
                 @if($user->avatar)<img src="{{ media_url($user->avatar) }}" alt="" class="w-16 h-16 rounded-full object-cover">@else<span class="w-16 h-16 rounded-full bg-acpm-navy text-white flex items-center justify-center font-heading font-semibold text-[22px]">{{ $user->initials }}</span>@endif
-                <label class="text-[14px]"><span class="field-label">Profile photo</span><input type="file" name="avatar" accept="image/*" class="text-[14px]"></label>
+                <label class="min-w-0 text-[14px]"><span class="field-label">Profile photo</span><input type="file" name="avatar" accept="image/*" class="w-full text-[14px]"></label>
             </div>
             @foreach([['first_name', 'First name', 'text', true], ['last_name', 'Last name', 'text', true], ['email', 'Email address', 'email', true], ['phone', 'Phone', 'tel', false], ['company', 'Company / employer', 'text', false]] as [$f, $label, $type, $req])
                 <div class="{{ $f === 'email' ? 'sm:col-span-2' : '' }}">
@@ -15,6 +15,20 @@
                 </div>
             @endforeach
             <h2 class="sm:col-span-2 h-app !text-[22px] pt-4">Professional registration</h2>
+            @if($member = $user->memberRecord)
+                <div class="sm:col-span-2 border border-acpm-line p-5 flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <p class="m-0 text-[14px] text-acpm-muted">ACPM membership</p>
+                        <p class="m-0 mt-1 font-heading text-[20px] font-semibold leading-snug">{{ $member->membership_type ?: $member->membership_class ?: 'ACPM member' }}</p>
+                        <p class="m-0 mt-1 text-[15px]">{{ implode(' · ', array_filter([$member->member_no ? 'Member no. '.$member->member_no : null, $member->member_since ? 'Since '.$member->member_since->format('j F Y') : null, $member->expires_at ? ($member->status === 'active' ? 'Valid until ' : 'Expired on ').$member->expires_at->format('j F Y') : null])) }}</p>
+                        <p class="m-0 mt-2 text-[14px] flex flex-wrap gap-x-5 gap-y-1">
+                            @if($member->certificate_url)<a href="{{ $member->certificate_url }}" target="_blank" rel="noopener" class="font-semibold">Membership certificate</a>@endif
+                            @if($member->status !== 'active')<a href="{{ route('membership.renew') }}" target="_blank" rel="noopener" class="font-semibold">Renew my membership</a>@endif
+                        </p>
+                    </div>
+                    <span class="chip {{ ['active' => 'chip-success', 'due' => 'chip-warn'][$member->status] ?? 'chip-danger' }}">{{ \App\Models\GlueUpMember::STATUSES[$member->status] }}</span>
+                </div>
+            @else
             <div>
                 <label for="membership_grade" class="field-label">Membership grade</label>
                 <select id="membership_grade" name="membership_grade" class="field">
@@ -23,6 +37,25 @@
                 </select>
             </div>
             <div><label for="member_no" class="field-label">Member no.</label><input id="member_no" name="member_no" value="{{ old('member_no', $user->member_no) }}" class="field"></div>
+            @endif
+            @php $idOnRegister = (bool) ($user->memberRecord && \App\Support\IdNumber::read($user->memberRecord)); $idMasked = \App\Support\IdNumber::mask($user->idNumber()); @endphp
+            <div class="sm:col-span-2" x-data="{ id: null, failed: false }">
+                <label for="id_number" class="field-label">ID or passport number</label>
+                @if($idMasked)
+                    <div class="flex flex-wrap items-center gap-3 !min-h-[44px]">
+                        <span class="font-mono text-[17px]" x-text="id ?? @js($idMasked)">{{ $idMasked }}</span>
+                        <button type="button" class="font-semibold underline text-[14px]" x-text="id ? 'Hide' : 'Show'" @click="id ? id = null : fetch('{{ route('account.id-number') }}', { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : Promise.reject()).then(d => { id = d.id_number; failed = false }).catch(() => failed = true)">Show</button>
+                        <span x-show="failed" x-cloak class="text-[14px] text-acpm-danger">This did not work. Please reload the page.</span>
+                    </div>
+                @endif
+                @if($idOnRegister)
+                    <p class="m-0 text-[13px] text-acpm-muted">From your ACPM membership. Is it wrong? Please contact {{ setting('contact_email', 'admin@acpm.co.za') }}.</p>
+                @else
+                    <input id="id_number" name="id_number" value="{{ old('id_number') }}" autocomplete="off" class="field" placeholder="{{ $idMasked ? 'Enter a new number to change it' : '' }}">
+                    @error('id_number')<p class="field-error">{{ $message }}</p>@enderror
+                    <p class="m-0 mt-1 text-[13px] text-acpm-muted">Optional. Stored encrypted, and only used where ACPM needs it on a certificate or CPD record.</p>
+                @endif
+            </div>
             <div>
                 <label for="council" class="field-label">Registration council</label>
                 <select id="council" name="council" class="field">

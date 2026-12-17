@@ -13,7 +13,8 @@ class Campaign extends Model
     public const AUDIENCES = [
         'leads' => 'Leads who agreed to marketing',
         'learners' => 'Learners who agreed to marketing',
-        'members' => 'ACPM members with an account who agreed to marketing',
+        'members' => 'ACPM members who agreed to marketing',
+        'lapsed' => 'Former ACPM members who agreed to marketing',
         'contacts' => 'Main contacts of corporate accounts who agreed to marketing',
     ];
 
@@ -53,15 +54,21 @@ class Campaign extends Model
             $people = $people->union((clone $users)->pluck('first_name', 'email'));
         }
         if (in_array('members', $chosen)) {
-            $people = $people->union((clone $users)->where('is_member', true)->pluck('first_name', 'email'));
+            $people = $people->union((clone $users)->where('is_member', true)->pluck('first_name', 'email'))
+                ->union(GlueUpMember::active()->where('consent', 'yes')->whereNotNull('email')->pluck('first_name', 'email'));
+        }
+        if (in_array('lapsed', $chosen)) {
+            $former = GlueUpMember::where('is_active', false);
+            $people = $people->union((clone $former)->where('consent', 'yes')->whereNotNull('email')->pluck('first_name', 'email'))
+                ->union((clone $users)->whereIn('id', (clone $former)->whereNotNull('user_id')->select('user_id'))->pluck('first_name', 'email'));
         }
         if (in_array('contacts', $chosen)) {
             $people = $people->union((clone $users)->whereIn('id', Company::whereNotNull('contact_user_id')->select('contact_user_id'))->pluck('first_name', 'email'));
         }
         if (in_array('leads', $chosen)) {
-            $people = $people->union(Lead::where('consent', 'yes')->pluck('first_name', 'email'));
+            $people = $people->union(Lead::open()->where('consent', 'yes')->pluck('first_name', 'email'));
         }
-        $refused = Lead::where('consent', 'no')->pluck('email')->flip();
+        $refused = Lead::where('consent', 'no')->pluck('email')->concat(GlueUpMember::where('consent', 'no')->whereNotNull('email')->pluck('email'))->flip();
 
         return $people->mapWithKeys(fn ($name, $email) => [strtolower($email) => $name])->reject(fn ($name, $email) => isset($refused[$email]));
     }

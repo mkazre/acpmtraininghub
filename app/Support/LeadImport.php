@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\GlueUpMember;
 use App\Models\Lead;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -39,8 +40,8 @@ class LeadImport
         while (($row = fgetcsv($file, null, $separator)) !== false) {
             $value = fn (string $key) => $at[$key] === null ? null : (Str::limit(trim((string) ($row[$at[$key]] ?? '')), $key === 'phone' ? 60 : 190, '') ?: null);
             $email = strtolower((string) $value('email'));
-            if (! filter_var($email, FILTER_VALIDATE_EMAIL) || User::where('email', $email)->exists()) {
-                $count['skipped']++; // not an address, or already a learner
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL) || User::where('email', $email)->exists() || GlueUpMember::where('email', $email)->exists()) {
+                $count['skipped']++; // not an address, or already a learner or a member
 
                 continue;
             }

@@ -104,6 +104,18 @@ Open **https://acpmtraininghub.com** in a private window: you should see the new
 4. Open https://acpmtraininghub.com/acpm-setup/, enter the new key, and click **Run the update**. The tool switches itself off again afterwards.
 5. Delete the folder `acpm-lms/public/acpm-setup`.
 
+## Members, leads and companies from Glue Up
+
+1. In Glue Up, export the **contacts**, the **companies** and the **members** to Excel.
+2. Open **System → Import from Glue Up** in the admin panel, add the three files and click **Check the files**. This shows what would happen; nothing is saved yet.
+3. Click **Import now**. Nobody gets an email. The files are removed from the website afterwards.
+
+New exports can be imported at any time: records that are already there are recognised and only new ones are added. Glue Up's connection gives active members and companies, but not leads, so new leads need a new contacts export.
+
+- **Renewals.** **ACPM members → Renewal rules** sets how many days members keep their member prices after their membership ends (30 to start with), and whether renewal reminders are emailed (off to start with). The reminders need the cron job.
+- **Leads become members** with **Make member** on the Leads page once they have paid, or by themselves when Glue Up lists them as an active member.
+- **ID numbers** are stored encrypted with the `APP_KEY` in `.env`. Keep a safe copy of that key: without it the ID numbers cannot be read again.
+
 ## Still to do after launch
 
 - **Quiz answers.** WordPress exports don't include them. In the new site's admin, open **Quizzes → Import old answers → Import answers**. It reads them from the old site on the same server. Until then, learners can't pass the imported quizzes or receive certificates.
@@ -120,7 +132,7 @@ The package is the repository plus production dependencies. It is built outside 
 - `public/build` is committed.
 - The bridge `deploy/bridge/` goes to `public_html/acpm-setup/`.
 - A random key goes in `acpm-lms/deploy/setup.key` (gitignored).
-- For a patch, change the text in `VERSION` and zip only the changed files under `acpm-lms/`, with `VERSION` as the last entry so nothing runs before every file is there. `bootstrap/refresh-after-update.php` then clears the route, config and view caches, and `App\Support\PendingMigrations` runs new migrations on the next web request. Migrations in a patch must be safe to repeat.
+- For a patch, change the text in `VERSION` and zip only the changed files under `acpm-lms/`, with `VERSION` as the last entry so nothing runs before every file is there. `php deploy/make-patch.php ../deploy-package/acpm-patch-N.zip` does this. `bootstrap/refresh-after-update.php` then clears the route, config and view caches, and `App\Support\PendingMigrations` runs new migrations on the next web request. Migrations in a patch must be safe to repeat.
 - Upload limits are in `public/.user.ini`. MultiPHP INI Editor can overwrite that file.
 - "View online only" materials are turned into page images by the admin's browser (`resources/js/material-converter.js`), so the server needs no LibreOffice or ImageMagick. `public/vendor/pdfjs` holds the fonts and decoders for it, copied from `node_modules/pdfjs-dist`.
 - The tool is `deploy/setup.php`. It boots Laravel's console kernel without web middleware, so it works before the database exists.

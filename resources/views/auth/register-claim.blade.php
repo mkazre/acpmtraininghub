@@ -16,7 +16,7 @@
             <div class="flex flex-wrap gap-x-4 px-4 py-3"><dt class="w-[140px] text-acpm-muted">{{ $label }}</dt><dd class="m-0 flex-1 min-w-[180px] font-semibold">{{ $value }}</dd></div>
         @endforeach
     </dl>
-    @if($invited = $staff->whereIn('status', ['invited', 'listed'])->pluck('company.name')->implode(' and '))
+    @if($invited = $accepts->implode(' and '))
         <p class="m-0 text-[14px] text-acpm-muted">By continuing you accept the invitation from {{ $invited }} to its corporate account, and agree that the company can see your progress and certificates for training it pays for.</p>
     @endif
     <form method="POST" action="{{ route('register.claim', $token) }}" class="grid sm:grid-cols-2 gap-5">

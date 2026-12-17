@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Memberships;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,13 +19,17 @@ class Company extends Model
 
     protected $attributes = ['status' => 'active', 'is_listed' => true];
 
-    protected $casts = ['is_listed' => 'boolean', 'member_since' => 'datetime', 'synced_at' => 'datetime'];
+    protected $casts = ['is_listed' => 'boolean', 'member_since' => 'datetime', 'synced_at' => 'datetime',
+        'membership_expires_at' => 'date', 'membership_left_at' => 'date', 'glueup_aliases' => 'array', 'is_sponsor' => 'boolean', 'glueup_created_at' => 'datetime'];
 
     protected static function booted(): void
     {
         static::saving(function (Company $c) {
             $c->search_name = Str::limit(self::normalise($c->name), 250, '');
             $c->contact_email = $c->contact_email ? strtolower(trim($c->contact_email)) : null;
+            if ($c->membership_status && ($c->membership_expires_at || $c->membership_left_at)) {
+                $c->membership_status = Memberships::statusFor($c->membership_expires_at, $c->membership_left_at);
+            }
         });
     }
 
@@ -74,6 +79,12 @@ class Company extends Model
     public function grants(): HasMany
     {
         return $this->hasMany(AccessGrant::class);
+    }
+
+    /** Corporate members and companies that use the Training Hub, as opposed to names that only came with contacts from Glue Up. */
+    public function scopeAccounts(Builder $query): void
+    {
+        $query->where(fn ($q) => $q->where('source', '!=', 'import')->orWhereNotNull('membership_status')->orWhereNotNull('contact_user_id')->orWhereNotNull('contact_email')->orWhereHas('batches'));
     }
 
     public function scopeManagedBy(Builder $query, User $user): void

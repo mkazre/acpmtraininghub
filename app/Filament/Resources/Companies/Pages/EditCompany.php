@@ -4,9 +4,11 @@ namespace App\Filament\Resources\Companies\Pages;
 
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Models\Company;
+use App\Models\GlueUpMember;
 use App\Services\CompanyService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -31,6 +33,13 @@ class EditCompany extends EditRecord
                 ->action(function (array $data, CompanyService $svc) {
                     $svc->merge(Company::findOrFail($data['from']), $this->record);
                     Notification::make()->title('Merged')->success()->send();
+                    $this->redirect(CompanyResource::getUrl('edit', ['record' => $this->record]));
+                }),
+            Action::make('renew')->label('Renew membership')->icon(Heroicon::OutlinedArrowPath)->color('gray')->visible(fn () => (bool) $this->record->membership_status)
+                ->schema([DatePicker::make('until')->label('Valid until')->native(false)->displayFormat('j F Y')->required()->after('today')->default(fn () => GlueUpMember::nextExpiry())])
+                ->action(function (array $data) {
+                    $this->record->update(['membership_status' => 'active', 'membership_expires_at' => $data['until'], 'membership_left_at' => null]);
+                    Notification::make()->title('Renewed')->success()->send();
                     $this->redirect(CompanyResource::getUrl('edit', ['record' => $this->record]));
                 }),
             DeleteAction::make()->modalDescription('Staff keep their accounts and the programmes they started. Unused tokens are lost.'),

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\IdNumber;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Panel;
@@ -9,6 +10,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Activitylog\LogOptions;
@@ -21,7 +23,7 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
 
     protected $guarded = ['id'];
 
-    protected $hidden = ['password', 'remember_token', 'two_factor_secret'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'id_number'];
 
     protected function casts(): array
     {
@@ -35,6 +37,7 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
             'marketing_opt_in' => 'boolean',
             'show_on_leaderboard' => 'boolean',
             'preferences' => 'array',
+            'id_number' => 'encrypted',
         ];
     }
 
@@ -130,6 +133,18 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
     public function accessGrants(): HasMany
     {
         return $this->hasMany(AccessGrant::class);
+    }
+
+    /** The person's entry in ACPM's member register; a current membership wins over a lapsed one. */
+    public function memberRecord(): HasOne
+    {
+        return $this->hasOne(GlueUpMember::class)->orderByDesc('is_active')->orderByDesc('member_since');
+    }
+
+    /** What the person entered themselves, or what ACPM has on its register. */
+    public function idNumber(): ?string
+    {
+        return IdNumber::read($this) ?? ($this->memberRecord ? IdNumber::read($this->memberRecord) : null);
     }
 
     public function companyMemberships(): HasMany

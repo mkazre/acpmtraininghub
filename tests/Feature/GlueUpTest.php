@@ -102,7 +102,7 @@ class GlueUpTest extends TestCase
         $this->get('/events/202656/register')->assertNotFound();
     }
 
-    public function test_only_verified_learners_become_members_and_lapsing_needs_the_switch(): void
+    public function test_only_verified_learners_become_members_and_they_lapse_after_the_grace_period(): void
     {
         $this->connect(['glueup_sync_members' => true]);
         $yes = $this->user('member@test.com', ['email_verified_at' => now(), 'company' => 'Own Co']);
@@ -111,7 +111,7 @@ class GlueUpTest extends TestCase
         Http::fakeSequence()->push($this->page([$this->member(1, 'Member@Test.com'), $this->member(2, 'second@test.com')]))
             ->push($this->page([]))->push($this->page([$this->member(2, 'second@test.com')]))->push($this->page([$this->member(2, 'second@test.com')]));
 
-        $this->assertSame(['total' => 2, 'linked' => 1], app(GlueUpSync::class)->members());
+        $this->assertSame(['total' => 2, 'linked' => 1, 'new' => 2, 'converted' => 0], app(GlueUpSync::class)->members());
         $this->assertTrue($yes->refresh()->is_member);
         $this->assertSame(['Full Member', 'Own Co', 'active'], [$yes->membership_grade, $yes->company, $yes->membership_status]);
         $this->assertFalse($unverified->refresh()->is_member);
@@ -121,9 +121,9 @@ class GlueUpTest extends TestCase
         $this->assertSame(2, GlueUpMember::where('is_active', true)->count(), 'an empty answer must not lapse everybody');
 
         app(GlueUpSync::class)->members();
-        $this->assertTrue($yes->refresh()->is_member, 'kept while the switch is off');
+        $this->assertTrue($yes->refresh()->is_member, 'kept during the grace period');
 
-        Setting::put('glueup_remove_lapsed', true);
+        $this->travel(32)->days();
         app(GlueUpSync::class)->members();
         $this->assertFalse($yes->refresh()->is_member);
         $this->assertTrue($manual->refresh()->is_member, 'members set by hand are left alone');

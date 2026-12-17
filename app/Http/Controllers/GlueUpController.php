@@ -7,7 +7,6 @@ use App\Models\GlueUpEvent;
 use App\Models\User;
 use App\Services\GlueUp\GlueUpClient;
 use App\Services\GlueUp\GlueUpException;
-use App\Services\GlueUp\GlueUpSync;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -88,7 +87,7 @@ class GlueUpController extends AuthController
             // Someone registered this address without proving it was theirs: their password stops working
             $user->forceFill(['email_verified_at' => now(), 'password' => Hash::make(Str::random(40)), 'remember_token' => Str::random(60)])->save();
         }
-        app(GlueUpSync::class)->link($user);
+        app(\App\Services\Memberships::class)->link($user);
         rescue(fn () => app(\App\Services\CompanyService::class)->linkUser($user, true));
 
         $guestSession = $request->session()->getId();

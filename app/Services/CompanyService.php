@@ -6,6 +6,8 @@ use App\Models\AccessGrant;
 use App\Models\Company;
 use App\Models\CompanyMember;
 use App\Models\Course;
+use App\Models\GlueUpMember;
+use App\Models\Lead;
 use App\Models\TokenBatch;
 use App\Models\User;
 use App\Notifications\LmsNotification;
@@ -25,7 +27,7 @@ class CompanyService
     /** Opens a corporate account. It waits for ACPM when a company with the same name already exists. */
     public function open(User $contact, array $details, string $source = 'signup', bool $checkName = true): Company
     {
-        $taken = $checkName && Company::where('search_name', Company::normalise($details['name']))->exists();
+        $taken = $checkName && Company::accounts()->where('search_name', Company::normalise($details['name']))->exists();
         $company = Company::create(array_filter($details) + [
             'status' => $taken ? 'pending' : 'active',
             'contact_user_id' => $contact->id,
@@ -167,6 +169,13 @@ class CompanyService
             $this->addContact($company, $user);
         }
         foreach (CompanyMember::where('email', $email)->whereIn('status', ['listed', 'invited', 'requested', 'active'])->get() as $member) {
+            // From a contact export: the person typed this company name once. Where somebody manages the account, they decide.
+            if ($member->status === 'listed' && $member->source === 'import' && $member->company->managerEmails()->reject(fn ($e) => $e === $email)->isNotEmpty()) {
+                $member->update(['user_id' => $user->id, 'status' => 'requested']);
+                $this->askForApproval($member);
+
+                continue;
+            }
             $accept = $member->status === 'listed' || ($acceptInvitations && $member->status === 'invited');
             $member->update(['user_id' => $user->id] + ($accept ? ['status' => 'active', 'decided_at' => now(), 'decided_by' => $member->status === 'listed' ? 'Glue Up' : 'Invitation accepted'] : []));
             $this->askForApproval($member);
@@ -282,11 +291,16 @@ class CompanyService
             }
             $from->batches()->update(['company_id' => $into->id]);
             $from->grants()->update(['company_id' => $into->id]);
-            $details = $from->only(['glueup_id', 'glueup_membership_id', 'membership_type', 'membership_status', 'member_since', 'phone', 'registration_no', 'vat_number', 'address', 'contact_user_id', 'contact_name', 'contact_email']);
+            $details = $from->only(['glueup_id', 'glueup_membership_id', 'membership_type', 'membership_status', 'member_since', 'phone', 'registration_no', 'vat_number', 'address', 'contact_user_id', 'contact_name', 'contact_email',
+                'glueup_company_id', 'email', 'website', 'contact_phone', 'city', 'province', 'country', 'postal_code', 'member_no', 'membership_expires_at', 'membership_left_at', 'seal_url', 'certificate_url', 'certificate_image_url', 'glueup_created_at']);
+            $aliases = array_values(array_unique(array_filter([...(array) $into->glueup_aliases, ...(array) $from->glueup_aliases, $into->glueup_company_id ? $from->glueup_company_id : null])));
+            GlueUpMember::where('company_id', $from->id)->update(['company_id' => $into->id]);
+            Lead::where('company_id', $from->id)->update(['company_id' => $into->id]);
             $from->delete();
             foreach ($details as $key => $value) {
                 $into->{$key} ??= $value;
             }
+            $into->glueup_aliases = $aliases ?: null;
             $into->save();
         });
     }

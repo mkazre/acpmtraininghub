@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Mail\CampaignMail;
 use App\Models\CampaignRecipient;
+use App\Models\GlueUpMember;
 use App\Models\Lead;
 use App\Services\MarketingConsent;
 use App\Support\AlertHooks;
@@ -20,19 +21,22 @@ class SendCampaigns extends Command
     public function handle(MarketingConsent $consent): int
     {
         $next = CampaignRecipient::with('campaign')->where('status', 'queued')->orderBy('id')->first();
+        $members = GlueUpMember::where('ask_queued', true);
         $leads = Lead::where('ask_queued', true);
-        if (! $next && ! (clone $leads)->exists()) {
+        if (! $next && ! (clone $leads)->exists() && ! (clone $members)->exists()) {
             return self::SUCCESS;
         }
         $perHour = max(1, (int) ($next?->campaign->per_hour ?? 200));
         // Everything sent in the last hour counts: all campaigns and the requests for permission
-        $lastHour = CampaignRecipient::where('sent_at', '>', now()->subHour())->count() + Lead::where('consent_requested_at', '>', now()->subHour())->count();
+        $lastHour = CampaignRecipient::where('sent_at', '>', now()->subHour())->count() + Lead::where('consent_requested_at', '>', now()->subHour())->count()
+            + GlueUpMember::where('consent_requested_at', '>', now()->subHour())->count();
         $batch = min((int) ceil($perHour / 60), $perHour - $lastHour);
         if ($batch < 1) {
             return self::SUCCESS;
         }
 
         $asked = $leads->orderBy('id')->limit($batch)->get();
+        $asked = $asked->concat($members->orderBy('id')->limit($batch - $asked->count())->get());
         foreach ($asked as $lead) {
             try {
                 $consent->ask($lead) ?: $lead->update(['ask_queued' => false]);

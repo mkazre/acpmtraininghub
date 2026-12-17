@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\GlueUpMember;
 use App\Models\Lead;
 use App\Models\User;
 use App\Notifications\LmsNotification;
@@ -19,10 +20,11 @@ class MarketingConsent
         $before = $this->allowed($email);
         User::where('email', $email)->update(['marketing_opt_in' => $agreed]);
         $values = ['consent' => $agreed ? 'yes' : 'no', 'consent_at' => now(), 'consent_source' => $source];
+        $member = GlueUpMember::where('email', $email)->update($values);
         $lead = Lead::where('email', $email)->first();
         if ($lead) {
             $lead->update($values);
-        } elseif (! $agreed) {
+        } elseif (! $agreed && ! $member) {
             Lead::create(['email' => $email, 'source' => 'Opt-out'] + $values); // remembered, so a later import cannot add them again
         }
         if ($before !== $agreed) {
@@ -33,13 +35,13 @@ class MarketingConsent
     public function allowed(string $email): bool
     {
         $email = strtolower($email);
-        $lead = Lead::where('email', $email)->value('consent');
+        $known = Lead::where('email', $email)->pluck('consent')->merge(GlueUpMember::where('email', $email)->pluck('consent'));
 
-        return $lead !== 'no' && ($lead === 'yes' || User::where('email', $email)->where('marketing_opt_in', true)->exists());
+        return ! $known->contains('no') && ($known->contains('yes') || User::where('email', $email)->where('marketing_opt_in', true)->exists());
     }
 
     /** Asks for consent once. Returns false if this person was already asked or has answered. */
-    public function ask(Lead $lead): bool
+    public function ask(Lead|GlueUpMember $lead): bool
     {
         if ($lead->consent !== 'unknown' || $lead->consent_requested_at) {
             return false;

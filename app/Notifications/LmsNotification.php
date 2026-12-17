@@ -32,6 +32,7 @@ class LmsNotification extends Notification implements ShouldQueue
         'inactivity_nudge' => 'Inactivity reminder',
         'cart_reminder' => 'Abandoned cart reminder',
         'access_granted' => 'Given access to programmes',
+        'membership_renewal' => 'ACPM membership renewal reminder',
         'company_update' => 'Company approved or declined a request',
     ];
 

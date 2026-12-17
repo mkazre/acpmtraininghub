@@ -45,6 +45,8 @@ class KnownPerson
             'first_name' => $people->pluck('first_name')->filter()->first() ?: $first,
             'last_name' => $people->pluck('last_name')->filter()->first() ?: $last,
             'membership' => $member ? ['type' => $member->membership_type, 'active' => $member->is_active] : null,
+            // Only companies that somebody manages here can see anything; the others are just a name from a contact list
+            'accepts' => $staff->filter(fn ($m) => $m->status === 'invited' || ($m->status === 'listed' && $m->source !== 'import'))->pluck('company.name'),
             'staff' => $staff,
             'contact' => $contact,
         ];

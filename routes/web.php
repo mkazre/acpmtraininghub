@@ -138,6 +138,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/account/profile', [AccountController::class, 'profile'])->name('account.profile');
     Route::put('/account/profile', [AccountController::class, 'updateProfile'])->name('account.profile.update');
+    Route::get('/account/id-number', [AccountController::class, 'idNumber'])->middleware('throttle:20,1,get-account-id-number:')->name('account.id-number');
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->name('account.password');
     Route::get('/account/privacy', [AccountController::class, 'privacy'])->name('account.privacy');
     Route::get('/account/privacy/export', [AccountController::class, 'exportData'])->name('account.export');

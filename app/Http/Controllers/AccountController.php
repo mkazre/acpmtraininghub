@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Badge;
 use App\Models\Bookmark;
+use App\Models\GlueUpMember;
 use App\Models\LearningActivity;
 use App\Models\LiveSession;
 use App\Models\Order;
+use App\Services\Memberships;
+use App\Support\IdNumber;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -78,6 +81,7 @@ class AccountController extends Controller
             'year' => $year,
             'entries' => $user->cpdEntries()->where('cycle_year', $year)->orderBy('awarded_at')->get(),
             'target' => $user->cpdTarget(),
+            'idNumber' => Memberships::rules()['id_on_cpd'] ? $user->idNumber() : null,
             'logo' => file_exists($logo) ? 'data:image/png;base64,'.base64_encode(file_get_contents($logo)) : null,
         ])->setPaper('a4')->download('CPD record '.$year.' - '.$user->name.'.pdf');
     }
@@ -152,6 +156,7 @@ class AccountController extends Controller
             'council' => 'nullable|string|max:120',
             'council_reg_no' => 'nullable|string|max:60',
             'cpd_target' => 'nullable|integer|min:1|max:500',
+            'id_number' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9 \-]{5,}$/'],
             'avatar' => 'nullable|image|max:2048',
             'marketing_opt_in' => 'nullable|boolean',
             'show_on_leaderboard' => 'nullable|boolean',
@@ -160,6 +165,15 @@ class AccountController extends Controller
             $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
         } else {
             unset($data['avatar']);
+        }
+        // Left empty means unchanged; what ACPM has on the member register can only be corrected by ACPM
+        if (filled($data['id_number'] ?? null) && ! ($user->memberRecord && IdNumber::read($user->memberRecord))) {
+            $data['id_number'] = IdNumber::clean($data['id_number']);
+        } else {
+            unset($data['id_number']);
+        }
+        if ($user->memberRecord) {
+            unset($data['membership_grade'], $data['member_no']); // the register decides
         }
         $data['marketing_opt_in'] = $request->boolean('marketing_opt_in');
         $data['show_on_leaderboard'] = $request->boolean('show_on_leaderboard');
@@ -172,6 +186,12 @@ class AccountController extends Controller
         }
 
         return back()->with('success', 'Your profile has been updated.');
+    }
+
+    /** Only the owner gets here: the number is read from the signed-in account. */
+    public function idNumber(Request $request)
+    {
+        return response()->json(['id_number' => $request->user()->idNumber()])->header('Cache-Control', 'no-store');
     }
 
     public function updatePassword(Request $request)
@@ -196,7 +216,8 @@ class AccountController extends Controller
         $u = $request->user()->load(['enrolments.course', 'certificates', 'cpdEntries', 'orders.items', 'quizAttempts.quiz', 'notes', 'reviews']);
         $payload = [
             'exported_at' => now()->toIso8601String(),
-            'profile' => $u->only(['first_name', 'last_name', 'email', 'phone', 'company', 'membership_grade', 'member_no', 'council', 'council_reg_no', 'created_at', 'last_login_at']),
+            'profile' => $u->only(['first_name', 'last_name', 'email', 'phone', 'company', 'membership_grade', 'member_no', 'council', 'council_reg_no', 'created_at', 'last_login_at']) + ['id_number' => $u->idNumber()],
+            'acpm_membership' => $u->hasMany(GlueUpMember::class)->get()->map(fn ($m) => collect($m->attributesToArray())->except(['id', 'user_id', 'company_id', 'synced_at', 'ask_queued', 'renewal_notice', 'notes'])->filter()),
             'enrolments' => $u->enrolments->map(fn ($e) => ['course' => $e->course?->title, 'enrolled_at' => $e->enrolled_at, 'completed_at' => $e->completed_at, 'progress' => $e->progress_percent]),
             'certificates' => $u->certificates->map->only(['number', 'course_title', 'cpd_credits', 'issued_at', 'revoked_at']),
             'cpd' => $u->cpdEntries->map->only(['description', 'credits', 'cycle_year', 'source', 'awarded_at']),

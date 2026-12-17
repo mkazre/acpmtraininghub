@@ -17,7 +17,7 @@
 <div class="head">
     @if($logo)<img src="{{ $logo }}" style="height:46px">@endif
     <h1>CPD record – {{ $year }} cycle</h1>
-    <div class="muted">{{ $user->name }} · {{ $user->email }}@if($user->member_no) · Member no. {{ $user->member_no }}@endif @if($user->council) · {{ $user->council }} {{ $user->council_reg_no }}@endif</div>
+    <div class="muted">{{ $user->name }} · {{ $user->email }}@if($user->member_no) · Member no. {{ $user->member_no }}@endif @if($idNumber) · ID no. {{ $idNumber }}@endif @if($user->council) · {{ $user->council }} {{ $user->council_reg_no }}@endif</div>
 </div>
 <div>
     <div class="box"><span class="muted">Credits earned</span><b>{{ $fmt($total) }}</b></div>

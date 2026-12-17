@@ -29,6 +29,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -77,7 +78,8 @@ class UserResource extends Resource
                     Toggle::make('is_member')->label('ACPM member (gets member pricing)')->columnSpanFull(),
                     TextInput::make('member_no')->label('Member number'),
                     TextInput::make('membership_grade')->label('Grade'),
-                    Select::make('membership_status')->options(['active' => 'Active', 'lapsed' => 'Lapsed', 'pending' => 'Pending', 'suspended' => 'Suspended']),
+                    Select::make('membership_status')->options(['active' => 'Active', 'due' => 'Due for renewal', 'lapsed' => 'Lapsed', 'pending' => 'Pending', 'suspended' => 'Suspended']),
+                    Text::make(fn (?User $record) => $record?->memberRecord ? 'This person is in the member register, which decides the fields above: '.$record->memberRecord->summary.'. Change it under ACPM members.' : 'This person is not in the member register.')->columnSpanFull()->hiddenOn('create'),
                     TextInput::make('council')->label('Professional council'),
                     TextInput::make('council_reg_no')->label('Council registration no.'),
                     TextInput::make('cpd_target')->label('Annual CPD target')->numeric(),

@@ -2,32 +2,37 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ContactPerson;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A contact without a membership or an account, kept for marketing. POPIA: nothing is sent without consent. */
+/**
+ * A contact who is not an ACPM member. Once they pay for a membership the lead is converted: the person moves to
+ * the member register (GlueUpMember) and this row stays behind, out of sight, as the record of where they came from.
+ * POPIA: no marketing is sent without consent.
+ */
 class Lead extends Model
 {
+    use ContactPerson;
+
     public const CONSENT = ['yes' => 'Agreed', 'unknown' => 'Not asked yet', 'no' => 'Opted out'];
+
+    public const STAGES = ['new' => 'New', 'contacted' => 'Contacted', 'interested' => 'Interested', 'applied' => 'Applied, waiting for payment', 'not_interested' => 'Not interested'];
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['consent' => 'unknown'];
+    protected $attributes = ['consent' => 'unknown', 'stage' => 'new'];
 
-    protected $casts = ['consent_at' => 'datetime', 'consent_requested_at' => 'datetime'];
+    protected $casts = ['converted_at' => 'datetime'];
 
-    protected static function booted(): void
+    public function member(): BelongsTo
     {
-        static::saving(fn (Lead $l) => $l->email = strtolower(trim($l->email)));
+        return $this->belongsTo(GlueUpMember::class, 'member_id');
     }
 
-    public function user(): BelongsTo
+    public function scopeOpen(Builder $query): void
     {
-        return $this->belongsTo(User::class);
-    }
-
-    public function getNameAttribute(): string
-    {
-        return trim($this->first_name.' '.$this->last_name) ?: $this->email;
+        $query->whereNull('converted_at');
     }
 }

@@ -6,9 +6,11 @@ use App\Models\Company;
 use App\Models\CompanyMember;
 use App\Models\GlueUpEvent;
 use App\Models\GlueUpMember;
+use App\Models\Lead;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\CompanyService;
+use App\Services\Memberships;
 use App\Support\AlertHooks;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -80,62 +82,91 @@ class GlueUpSync
         return count($seen);
     }
 
-    /** @return array{total: int, linked: int} */
+    /**
+     * Glue Up's directory holds current members only and no expiry dates. People ACPM already has are recognised and
+     * keep their details; only their membership is brought up to date. New people are added, and a lead who joined is converted.
+     *
+     * @return array{total: int, linked: int, new: int, converted: int}
+     */
     public function members(): array
     {
         $started = now()->startOfSecond();
         $rows = $this->client->all('/membershipDirectory/members', ['projection' => [], 'filter' => [], 'order' => ['familyName' => 'asc']]);
+        $memberships = app(Memberships::class);
 
         $first = ! GlueUpMember::exists(); // the first copy is not news
-        $seen = $new = [];
+        $seen = $done = $new = $back = $converted = [];
         foreach ($rows as $row) {
             $person = $row['individualMember'] ?? Arr::first($row, fn ($v) => is_array($v) && isset($v['emailAddress'])) ?? $row;
             if (empty($person['id'])) {
                 continue;
             }
+            $seen[$person['id']] = true;
             $membership = $row['membership'] ?? $row;
+            $email = $this->email(Arr::get($person, 'emailAddress.value'));
+            $lastName = $this->text($person['familyName'] ?? '') ?: null;
             $since = $membership['startDate'] ?? null;
-            $member = GlueUpMember::updateOrCreate(['member_id' => $person['id']], [
-                'membership_id' => $row['membership']['id'] ?? $person['membershipId'] ?? null,
-                'email' => strtolower(trim((string) Arr::get($person, 'emailAddress.value'))) ?: null,
+            $since = is_numeric($since) ? Carbon::createFromTimestampMs($since, config('app.timezone')) : null;
+            $type = $this->text(Arr::get($membership, 'membershipType.title')) ?: null;
+            $details = [
                 'first_name' => $this->text($person['givenName'] ?? '') ?: null,
-                'last_name' => $this->text($person['familyName'] ?? '') ?: null,
+                'last_name' => $lastName,
                 'company' => Str::limit($this->text($person['companyName'] ?? ''), 250) ?: null,
                 'phone' => Arr::get($person, 'phone.value') ?: null,
-                'membership_type' => $this->text(Arr::get($membership, 'membershipType.title')) ?: null,
-                'member_since' => is_numeric($since) ? Carbon::createFromTimestampMs($since, config('app.timezone')) : null,
-                'is_active' => true,
-                'synced_at' => $started,
-            ]);
-            $seen[$person['id']] = true;
-            if ($member->wasRecentlyCreated) {
-                $new[] = trim($member->first_name.' '.$member->last_name) ?: (string) $member->email;
+                'member_since' => $since,
+            ];
+
+            $member = $this->known((int) $person['id'], $email, $lastName);
+            if ($member && isset($done[$member->id])) {
+                continue; // one person with two memberships, for example their own and their company's
             }
+            $lead = ! $member && $email ? Lead::open()->where('email', $email)->first() : null;
+            if ($lead) {
+                $member = $memberships->convert($lead, ['member_since' => $since, 'source' => 'Glue Up'], 'Glue Up');
+                $converted[] = $member->name;
+            } elseif (! $member) {
+                $member = new GlueUpMember(['source' => 'Glue Up']);
+                $new[] = trim($details['first_name'].' '.$lastName) ?: (string) $email;
+            } elseif (! $member->is_active) {
+                $back[] = $member->name;
+            }
+
+            $memberships->fillBlanks($member, $details);
+            if ($type && $type !== $member->membership_class) {
+                // A different type in Glue Up is news (an upgrade, say). The first time, the fuller name from the export stays.
+                $member->membership_type = $member->membership_class || ! $member->membership_type ? $type : $member->membership_type;
+                $member->membership_class = $type;
+            }
+            $member->fill([
+                'member_id' => $member->member_id && $member->member_id != $person['id'] && GlueUpMember::where('member_id', $person['id'])->exists() ? $member->member_id : $person['id'],
+                'membership_id' => $row['membership']['id'] ?? $person['membershipId'] ?? null,
+                'email' => $email ?? $member->email,
+                'ended' => false, 'left_at' => null, 'synced_at' => $started,
+            ])->save();
+            $done[$member->id] = true;
         }
         $tell = fn (string $event, array $names, string $what) => $names && ! $first && AlertHooks::raise($event, count($names).' '.$what, [implode(', ', array_slice($names, 0, 50)).(count($names) > 50 ? ' and more' : '')], url('/admin/acpm-members'));
         $tell('member_new', $new, 'new in the ACPM member list of Glue Up');
+        $tell('member_new', $back, 'back as ACPM members in Glue Up');
+        $tell('lead_converted', $converted, 'leads became members in Glue Up');
 
         // An empty answer is far more likely to be a permission problem than ACPM having no members
         if ($seen) {
-            $tell('member_lapsed', GlueUpMember::where('synced_at', '<', $started)->where('is_active', true)->get()->map(fn ($m) => trim($m->first_name.' '.$m->last_name) ?: (string) $m->email)->all(), 'no longer in the ACPM member list of Glue Up');
-            GlueUpMember::where('synced_at', '<', $started)->update(['is_active' => false]);
+            GlueUpMember::whereNotNull('member_id')->where('synced_at', '<', $started)->whereNull('left_at')->update(['left_at' => today()]);
         }
+        $memberships->refresh();
 
-        $linked = 0;
-        User::whereNotNull('email_verified_at')
-            ->whereIn('email', GlueUpMember::where('is_active', true)->whereNotNull('email')->select('email'))
-            ->eachById(function (User $user) use (&$linked) {
-                $linked += (int) $this->link($user);
-            });
+        return ['total' => count($seen), 'linked' => $memberships->linkAll(), 'new' => count($new), 'converted' => count($converted)];
+    }
 
-        if ($seen && setting('glueup_remove_lapsed', false)) {
-            $active = GlueUpMember::where('is_active', true)->whereNotNull('user_id')->pluck('user_id');
-            $lapsed = GlueUpMember::where('is_active', false)->whereNotNull('user_id')->whereNotIn('user_id', $active)->pluck('user_id');
-            User::whereIn('id', $lapsed)->where('is_member', true)->get()
-                ->each(fn (User $user) => $user->update(['is_member' => false, 'membership_status' => 'lapsed']));
-        }
+    /** The Glue Up number first, then the address. The numbers in the exports may come from another list, so there the name must match too. */
+    private function known(int $id, ?string $email, ?string $lastName): ?GlueUpMember
+    {
+        $same = fn (GlueUpMember $m) => ! $lastName || ! $m->last_name || mb_strtolower($m->last_name) === mb_strtolower($lastName);
 
-        return ['total' => count($seen), 'linked' => $linked];
+        return GlueUpMember::where('member_id', $id)->first()
+            ?? ($email ? GlueUpMember::where('email', $email)->orderBy('member_id')->get()->first(fn ($m) => ! $m->member_id || $same($m)) : null)
+            ?? GlueUpMember::where('glueup_contact_id', $id)->whereNull('member_id')->whereNotNull('last_name')->get()->first($same);
     }
 
     /**
@@ -159,20 +190,25 @@ class GlueUpSync
             $adminEmail = $this->email(Arr::get($admin, 'emailAddress.value'));
             $company = Company::where('glueup_id', $row['id'])->first()
                 ?? ($adminEmail ? Company::whereNull('glueup_id')->where('search_name', Company::normalise($name))->where('contact_email', $adminEmail)->first() : null)
+                ?? Company::whereNull('glueup_id')->whereNotNull('glueup_company_id')->where('search_name', Company::normalise($name))->orderByRaw('membership_status is null')->first()
                 ?? new Company(['source' => 'glueup']);
             $since = $row['startDate'] ?? null;
             $company->fill([
                 'glueup_id' => $row['id'],
                 'glueup_membership_id' => $row['membershipId'] ?? null,
                 'name' => $company->name ?: $name,
-                'membership_type' => $this->text(Arr::get($row, 'membershipType.title')) ?: null,
+                'membership_type' => $this->text(Arr::get($row, 'membershipType.title')) ?: $company->membership_type,
                 'membership_status' => 'active',
-                'member_since' => is_numeric($since) ? Carbon::createFromTimestampMs($since, config('app.timezone')) : null,
+                'membership_left_at' => null,
+                'member_since' => is_numeric($since) ? Carbon::createFromTimestampMs($since, config('app.timezone')) : $company->member_since,
                 'phone' => $company->phone ?: (Str::limit((string) Arr::get($admin, 'phoneNumber.value'), 60, '') ?: null),
                 'synced_at' => $started,
             ]);
             if (! $company->contact_user_id && $adminEmail) {
                 $company->fill(['contact_email' => $adminEmail, 'contact_name' => trim($this->text($admin['givenName'] ?? '').' '.$this->text($admin['familyName'] ?? '')) ?: null]);
+            }
+            if ($company->membership_expires_at?->copy()->endOfDay()->isPast()) {
+                $company->membership_expires_at = null; // still listed, so it was renewed; Glue Up does not say until when
             }
             $company->save();
             $total++;
@@ -193,7 +229,8 @@ class GlueUpSync
         }
 
         if ($total) {
-            Company::whereNotNull('glueup_id')->where('synced_at', '<', $started)->update(['membership_status' => 'lapsed']);
+            Company::whereNotNull('glueup_id')->where('synced_at', '<', $started)->whereNull('membership_left_at')->where('membership_status', '!=', 'lapsed')->update(['membership_left_at' => today()]);
+            app(Memberships::class)->refresh();
             // People who left before ever using the Training Hub; anyone with an account is for the main contact to remove
             CompanyMember::where('source', 'glueup')->where('status', 'listed')->whereNull('user_id')->where('synced_at', '<', $started)->delete();
         }
@@ -204,31 +241,6 @@ class GlueUpSync
             ->eachById(fn (User $user) => app(CompanyService::class)->linkUser($user));
 
         return ['total' => $total, 'people' => $people];
-    }
-
-    /** Gives a learner member status if their verified email address belongs to an active Glue Up member. */
-    public function link(User $user): bool
-    {
-        if (! $user->hasVerifiedEmail()) {
-            return false;
-        }
-        $member = GlueUpMember::where('is_active', true)->where('email', strtolower($user->email))->latest('member_since')->first();
-        if (! $member) {
-            return false;
-        }
-        $member->update(['user_id' => $user->id]);
-        $user->fill(array_filter([
-            'is_member' => true,
-            'membership_status' => 'active',
-            'membership_grade' => $member->membership_type,
-            'company' => $user->company ?: $member->company,
-            'phone' => $user->phone ?: $member->phone,
-        ]));
-        if ($user->isDirty()) {
-            $user->save();
-        }
-
-        return true;
     }
 
     /**

@@ -31,7 +31,7 @@ class MembersRelationManager extends RelationManager
                 TextColumn::make('email')->label('Person')->state(fn (CompanyMember $r) => $r->display_name)->description(fn (CompanyMember $r) => $r->email)->searchable(['email', 'first_name', 'last_name']),
                 TextColumn::make('status')->badge()->formatStateUsing(fn ($state) => CompanyMember::STATUSES[$state] ?? $state)
                     ->color(fn ($state) => match ($state) { 'active' => 'success', 'requested' => 'warning', 'declined', 'removed' => 'danger', default => 'gray' }),
-                TextColumn::make('source')->formatStateUsing(fn ($state) => ['glueup' => 'Glue Up', 'signup' => 'Sign-up', 'invite' => 'Invited', 'admin' => 'ACPM'][$state] ?? $state)->color('gray'),
+                TextColumn::make('source')->formatStateUsing(fn ($state) => ['glueup' => 'Glue Up', 'import' => 'Glue Up export', 'signup' => 'Sign-up', 'invite' => 'Invited', 'admin' => 'ACPM'][$state] ?? $state)->color('gray'),
                 ToggleColumn::make('can_manage')->label('Can manage'),
                 TextColumn::make('decided_by')->label('Decided by')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
             ])

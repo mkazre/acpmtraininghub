@@ -350,6 +350,8 @@ class CorporateAccountsTest extends TestCase
 
         $this->travel(1)->hours();
         app(GlueUpSync::class)->companies();
+        $this->travel(32)->days(); // the grace period
+        app(\App\Services\Memberships::class)->refresh();
         $this->assertSame('lapsed', $company->fresh()->membership_status);
 
         app(CompanyService::class)->merge($company->fresh(), $squatter);

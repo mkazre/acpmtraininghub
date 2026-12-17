@@ -32,3 +32,9 @@ Thumbs.db
 
 # Setup key for the browser setup tool (private, shipped only in the deployment package)
 /deploy/setup.key
+
+# Glue Up exports and quiz answers (personal data / answers) - never commit
+/Contacts_*.xlsx
+/Membership_*.xlsx
+/*.xlsx
+/fwcicquizquestion.zip

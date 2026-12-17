@@ -6,6 +6,7 @@ use App\Models\Certificate;
 use App\Models\CertificateTemplate;
 use App\Models\Enrolment;
 use App\Notifications\LmsNotification;
+use App\Support\IdNumber;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -97,6 +98,11 @@ class CertificateService
             'facilitator' => $certificate->course?->facilitator?->name,
             'member_no' => $certificate->user?->member_no ? 'Member no. '.$certificate->user->member_no : '',
         ];
+
+        // Read only when the design asks for it
+        if (array_intersect(['id_number', 'id_number_masked'], array_column($template?->fields ?: [], 'key')) && $id = $certificate->user?->idNumber()) {
+            $values += ['id_number' => 'ID no. '.$id, 'id_number_masked' => 'ID no. '.str_replace('•', '*', IdNumber::mask($id))];
+        }
 
         $bg = null;
         if ($template?->background && Storage::disk('public')->exists($template->background)) {

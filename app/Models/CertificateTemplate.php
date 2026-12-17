@@ -21,6 +21,8 @@ class CertificateTemplate extends Model
         'verify_url' => 'Verify link',
         'facilitator' => 'Facilitator name',
         'member_no' => 'Member number',
+        'id_number' => 'ID number (full)',
+        'id_number_masked' => 'ID number (last 4 digits)',
         'static_text' => 'Static text',
     ];
 

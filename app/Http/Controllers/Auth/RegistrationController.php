@@ -7,9 +7,9 @@ use App\Models\Lead;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Services\CompanyService;
-use App\Services\GlueUp\GlueUpSync;
 use App\Services\KnownPerson;
 use App\Services\MarketingConsent;
+use App\Services\Memberships;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -139,8 +139,8 @@ class RegistrationController extends AuthController
             'company' => $join?->name ?? ($data['company_name'] ?? null),
             'membership_grade' => $data['membership_grade'] ?? null,
             'member_no' => $data['member_no'] ?? null,
-            // Once Glue Up confirms memberships, typing a member number is no longer enough for member prices
-            'is_member' => ! empty($data['member_no']) && ! setting('glueup_sync_members', false),
+            // Once there is a member register, typing a member number is no longer enough for member prices
+            'is_member' => ! empty($data['member_no']) && ! Memberships::hasRegister(),
             'password' => Hash::make($data['password']),
             'marketing_opt_in' => (bool) ($data['marketing_opt_in'] ?? false),
         ]);
@@ -199,14 +199,12 @@ class RegistrationController extends AuthController
             Webhook::dispatchEvent('user.registered', ['email' => $user->email, 'name' => $user->name]);
         }
 
-        $wasAgreed = $user->marketing_opt_in || Lead::where('email', $email)->where('consent', 'yes')->exists();
+        $wasAgreed = app(MarketingConsent::class)->allowed($email);
         if ($request->boolean('marketing_opt_in') || $wasAgreed) {
             app(MarketingConsent::class)->set($email, $request->boolean('marketing_opt_in'), 'Account sign-up');
         }
         Lead::where('email', $email)->update(['user_id' => $user->id]);
-        if (setting('glueup_sync_members', false)) {
-            rescue(fn () => app(GlueUpSync::class)->link($user));
-        }
+        rescue(fn () => app(Memberships::class)->link($user));
         $this->companies->linkUser($user, true);
 
         $request->session()->forget('register');

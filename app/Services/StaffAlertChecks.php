@@ -11,6 +11,7 @@ use App\Models\QuizAttempt;
 use App\Models\Review;
 use App\Models\Setting;
 use App\Models\TokenBatch;
+use App\Services\GlueUp\GlueUpImport;
 use App\Support\PendingMigrations;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -23,6 +24,9 @@ class StaffAlertChecks
     /** Once a day, just before the daily summary goes out. */
     public function daily(): void
     {
+        rescue(fn () => app(Memberships::class)->refresh());
+        GlueUpImport::forgetOldFiles();
+
         $waiting = array_filter([
             'assignments to review' => Assignment::where('status', 'pending')->count(),
             'quizzes to mark' => QuizAttempt::where('status', 'pending_review')->count(),
