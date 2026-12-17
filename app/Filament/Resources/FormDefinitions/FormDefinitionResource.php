@@ -8,6 +8,7 @@ use App\Filament\Resources\FormDefinitions\Pages\ListFormDefinitions;
 use App\Filament\Resources\FormDefinitions\RelationManagers\SubmissionsRelationManager;
 use App\Filament\Support\Fields;
 use App\Models\FormDefinition;
+use App\Models\FormSubmission;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Repeater;
@@ -41,7 +42,7 @@ class FormDefinitionResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        return \App\Models\FormSubmission::whereNull('read_at')->count() ?: null;
+        return FormSubmission::whereNull('read_at')->count() ?: null;
     }
 
     public static function form(Schema $schema): Schema
@@ -68,7 +69,8 @@ class FormDefinitionResource extends Resource
             Section::make('Settings')->columnSpan(1)->schema([
                 Fields::title('name', 'Form name'),
                 TextInput::make('slug')->required()->rule('alpha_dash'),
-                TagsInput::make('notify_emails')->label('Email submissions to')->placeholder('Add email')->nestedRecursiveRules(['email']),
+                TagsInput::make('notify_emails')->label('Also email submissions to')->placeholder('Add email')->splitKeys([',', ';', ' '])->nestedRecursiveRules(['email'])
+                    ->helperText('Extra addresses for this form only. The addresses under System, Notifications are always included.'),
                 TextInput::make('submit_label')->default('Submit'),
                 Textarea::make('success_message')->default('Thank you. We will be in touch shortly.')->rows(2),
                 Fields::active(),

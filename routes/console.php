@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Setting;
+use App\Services\StaffAlerts;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -19,8 +20,12 @@ Schedule::command('acpm:glueup-sync')->hourlyAt(20)->withoutOverlapping();
 Schedule::call(fn () => Setting::put('scheduler_seen_at', now()->toIso8601String()))->name('scheduler-seen')->everyMinute();
 Schedule::command('acpm:send-campaigns')->everyMinute()->withoutOverlapping(10);
 
+// Emails to ACPM staff: the daily summary and messages that could not be sent before
+Schedule::call(fn () => app(StaffAlerts::class)->tick())->name('staff-alerts')->everyFiveMinutes();
+
 Schedule::command('backup:clean')->dailyAt('01:30');
 Schedule::command('backup:run')->dailyAt('02:00')->withoutOverlapping();
+Schedule::command('backup:monitor')->dailyAt('03:00');
 Schedule::command('model:prune')->daily();
 
 // Queued work (certificates, emails, webhooks). Shared hosting has no long-running worker,

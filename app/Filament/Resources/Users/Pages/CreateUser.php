@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Pages;
 
 use App\Filament\Resources\Users\UserResource;
+use App\Support\AlertHooks;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateUser extends CreateRecord
@@ -14,5 +15,10 @@ class CreateUser extends CreateRecord
         $data['name'] = trim(($data['first_name'] ?? '').' '.($data['last_name'] ?? ''));
 
         return $data;
+    }
+
+    protected function afterCreate(): void
+    {
+        AlertHooks::roles($this->record, [], $this->record->roles()->pluck('name')->all());
     }
 }

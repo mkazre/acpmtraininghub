@@ -2,12 +2,14 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\Company;
 use App\Models\GlueUpEvent;
 use App\Models\GlueUpMember;
 use App\Models\Setting;
 use App\Services\GlueUp\GlueUpClient;
 use App\Services\GlueUp\GlueUpException;
 use App\Services\GlueUp\GlueUpSync;
+use App\Support\AlertHooks;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -90,6 +92,7 @@ class GlueUp extends Page
     public function save(): void
     {
         $state = $this->form->getState();
+        AlertHooks::settings('Glue Up settings', collect(self::DEFAULTS)->map(fn ($d, $k) => Setting::get($k, $d))->all() + ['private_key' => null], $state, url('/admin/glue-up'));
         if (filled($state['private_key'] ?? null)) {
             GlueUpClient::storePrivateKey(trim($state['private_key']));
         }
@@ -154,7 +157,7 @@ class GlueUp extends Page
             .GlueUpEvent::upcoming()->count().' upcoming events. '
             .GlueUpMember::where('is_active', true)->count().' active members, of whom '
             .GlueUpMember::where('is_active', true)->whereNotNull('user_id')->count().' have a Training Hub account. '
-            .\App\Models\Company::where('membership_status', 'active')->count().' corporate members.'
+            .Company::where('membership_status', 'active')->count().' corporate members.'
             .($last['errors'] ? ' Problems: '.implode(' ', $last['errors']) : '');
     }
 }

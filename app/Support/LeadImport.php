@@ -53,6 +53,8 @@ class LeadImport
             $lead->save();
         }
 
+        AlertHooks::raise('lead_import', 'Leads imported: '.$count['added'].' added, '.$count['updated'].' updated', [$count['skipped'].' rows were skipped.', auth()->user() ? 'By '.auth()->user()->name.'.' : null], url('/admin/leads'));
+
         return $count;
     }
 }

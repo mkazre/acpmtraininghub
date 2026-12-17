@@ -19,7 +19,7 @@ class EnforceSingleSession
         $user = $request->user();
 
         if (setting('maintenance_mode', false) && ! $user?->hasAnyRole(['admin', 'editor'])
-            && ! $request->is('login', 'logout', 'admin*', 'livewire*', 'verify/*', 'payments/*')) {
+            && ! $request->is('login', 'logout', 'admin*', 'livewire*', 'session/refresh', 'verify/*', 'payments/*')) {
             return response()->view('errors.maintenance', [], 503);
         }
 
@@ -31,7 +31,11 @@ class EnforceSingleSession
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                return redirect()->route('login')->with('status', 'You were signed out because your account was used to sign in on another device. For security, an account can only be active on one device at a time.');
+                $why = 'You were signed out because your account was used to sign in on another device. For security, an account can only be active on one device at a time.';
+
+                return $request->routeIs('session.refresh')
+                    ? response()->json(['token' => csrf_token(), 'user' => null, 'message' => $why])
+                    : redirect()->route('login')->with('status', $why);
             }
         }
 

@@ -34,10 +34,6 @@ class CompanyService
             'source' => $source,
         ]);
         $this->addContact($company, $contact);
-        $this->tellAcpm('New corporate account: '.$company->name, [
-            $contact->name.' ('.$contact->email.') opened a corporate account for '.$company->name.'.',
-            $taken ? 'A company with the same name is already on the system, so this account is waiting. Check with both contacts, then set it to Active or merge the two.' : null,
-        ], $this->adminUrl($company));
 
         return $company;
     }
@@ -79,7 +75,7 @@ class CompanyService
         $member->update(['notified_at' => now()]);
         $emails = $company->managerEmails()->reject(fn ($e) => $e === $member->email);
         if ($emails->isEmpty()) {
-            $this->tellAcpm($member->display_name.' asks to join '.$company->name, [
+            app(StaffAlerts::class)->raise('company_undecided', $member->display_name.' asks to join '.$company->name, [
                 'This company has no main contact yet, so ACPM needs to decide: '.$member->display_name.' ('.$member->email.').',
             ], $this->adminUrl($company));
 
@@ -293,11 +289,6 @@ class CompanyService
             }
             $into->save();
         });
-    }
-
-    public function tellAcpm(string $subject, array $lines, string $url): void
-    {
-        $this->mail(setting('contact_email', 'admin@acpm.co.za'), ['subject' => $subject, 'heading' => $subject, 'lines' => $lines, 'action' => ['Open in admin', $url]]);
     }
 
     public function adminUrl(Company $company): string

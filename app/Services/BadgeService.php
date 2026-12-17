@@ -7,6 +7,7 @@ use App\Models\LearningActivity;
 use App\Models\Progress;
 use App\Models\QuizAttempt;
 use App\Models\User;
+use App\Support\AlertHooks;
 
 class BadgeService
 {
@@ -29,6 +30,7 @@ class BadgeService
             if ($value >= max(1, $badge->threshold)) {
                 $user->badges()->attach($badge->id, ['awarded_at' => now()]);
                 $new[] = $badge;
+                AlertHooks::raise('badge', $user->name.' earned the badge '.$badge->name, [$user->email]);
             }
         }
 

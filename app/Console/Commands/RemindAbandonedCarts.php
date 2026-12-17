@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Cart;
 use App\Models\NotificationLog;
 use App\Notifications\LmsNotification;
+use App\Support\AlertHooks;
 use Illuminate\Console\Command;
 
 /** One reminder for signed-in carts left untouched for N hours (once per cart change). */
@@ -39,6 +40,7 @@ class RemindAbandonedCarts extends Command
                         'action' => ['Complete your enrolment', route('cart')],
                         'meta' => ['cart_id' => $cart->id],
                     ]));
+                    AlertHooks::raise('cart_abandoned', $cart->user->name.' left a cart without paying', [$cart->user->email, $names->implode(', ')], url('/admin/users/'.$cart->user_id.'/edit'));
                     $sent++;
                 }
             });

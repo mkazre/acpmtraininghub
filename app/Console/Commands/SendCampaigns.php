@@ -6,6 +6,7 @@ use App\Mail\CampaignMail;
 use App\Models\CampaignRecipient;
 use App\Models\Lead;
 use App\Services\MarketingConsent;
+use App\Support\AlertHooks;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
 
@@ -56,6 +57,14 @@ class SendCampaigns extends Command
                 report($e);
                 $recipient->update(['status' => 'failed', 'sent_at' => now()]);
             }
+        }
+
+        $campaign = $next->campaign;
+        if (! $campaign->recipients()->where('status', 'queued')->exists()) {
+            $n = $campaign->recipients()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+            AlertHooks::raise('campaign_done', 'Marketing email finished: '.$campaign->subject, [
+                'Sent: '.($n['sent'] ?? 0)."\nCould not be sent: ".($n['failed'] ?? 0)."\nOpted out while waiting: ".($n['skipped'] ?? 0),
+            ], url('/admin/campaigns'));
         }
 
         return self::SUCCESS;

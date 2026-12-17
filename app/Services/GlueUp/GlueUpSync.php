@@ -9,6 +9,7 @@ use App\Models\GlueUpMember;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\CompanyService;
+use App\Support\AlertHooks;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -35,6 +36,9 @@ class GlueUpSync
             }
         }
         Setting::put('glueup_last_sync', $result);
+        if ($result['errors']) {
+            AlertHooks::raise('glueup_failed', 'The update from Glue Up had a problem', $result['errors'], url('/admin/glue-up'), ['dedupe' => implode($result['errors'])]);
+        }
 
         return $result;
     }
@@ -82,7 +86,8 @@ class GlueUpSync
         $started = now()->startOfSecond();
         $rows = $this->client->all('/membershipDirectory/members', ['projection' => [], 'filter' => [], 'order' => ['familyName' => 'asc']]);
 
-        $seen = [];
+        $first = ! GlueUpMember::exists(); // the first copy is not news
+        $seen = $new = [];
         foreach ($rows as $row) {
             $person = $row['individualMember'] ?? Arr::first($row, fn ($v) => is_array($v) && isset($v['emailAddress'])) ?? $row;
             if (empty($person['id'])) {
@@ -90,7 +95,7 @@ class GlueUpSync
             }
             $membership = $row['membership'] ?? $row;
             $since = $membership['startDate'] ?? null;
-            GlueUpMember::updateOrCreate(['member_id' => $person['id']], [
+            $member = GlueUpMember::updateOrCreate(['member_id' => $person['id']], [
                 'membership_id' => $row['membership']['id'] ?? $person['membershipId'] ?? null,
                 'email' => strtolower(trim((string) Arr::get($person, 'emailAddress.value'))) ?: null,
                 'first_name' => $this->text($person['givenName'] ?? '') ?: null,
@@ -103,10 +108,16 @@ class GlueUpSync
                 'synced_at' => $started,
             ]);
             $seen[$person['id']] = true;
+            if ($member->wasRecentlyCreated) {
+                $new[] = trim($member->first_name.' '.$member->last_name) ?: (string) $member->email;
+            }
         }
+        $tell = fn (string $event, array $names, string $what) => $names && ! $first && AlertHooks::raise($event, count($names).' '.$what, [implode(', ', array_slice($names, 0, 50)).(count($names) > 50 ? ' and more' : '')], url('/admin/acpm-members'));
+        $tell('member_new', $new, 'new in the ACPM member list of Glue Up');
 
         // An empty answer is far more likely to be a permission problem than ACPM having no members
         if ($seen) {
+            $tell('member_lapsed', GlueUpMember::where('synced_at', '<', $started)->where('is_active', true)->get()->map(fn ($m) => trim($m->first_name.' '.$m->last_name) ?: (string) $m->email)->all(), 'no longer in the ACPM member list of Glue Up');
             GlueUpMember::where('synced_at', '<', $started)->update(['is_active' => false]);
         }
 

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Enrolment;
 use App\Models\Group;
 use App\Models\User;
 use App\Notifications\LmsNotification;
 use App\Services\EnrolmentService;
+use App\Support\AlertHooks;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -33,7 +35,7 @@ class GroupLeaderController extends Controller
         $this->authorizeGroup($request, $group);
         $group->load(['courses', 'members']);
         $courseIds = $group->courses->pluck('id');
-        $enrolments = \App\Models\Enrolment::whereIn('user_id', $group->members->pluck('id'))->whereIn('course_id', $courseIds)->get()->groupBy('user_id');
+        $enrolments = Enrolment::whereIn('user_id', $group->members->pluck('id'))->whereIn('course_id', $courseIds)->get()->groupBy('user_id');
 
         return view('team.show', [
             'group' => $group,
@@ -49,8 +51,11 @@ class GroupLeaderController extends Controller
         $emails = collect(preg_split('/[\s,;]+/', $data['emails']))->map(fn ($e) => strtolower(trim($e)))->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL))->unique();
 
         $added = 0;
+        $tell = fn (int $n) => $n && AlertHooks::raise('team_added', $request->user()->name.' added '.$n.' '.Str::plural('person', $n).' to '.$group->name, [$emails->take($n)->implode(', ')], url('/admin/groups/'.$group->id.'/edit'));
         foreach ($emails as $email) {
             if ($group->seats && $group->members()->count() >= $group->seats) {
+                $tell($added);
+
                 return back()->with('warning', 'All '.$group->seats.' seats are assigned. '.$added.' added.');
             }
             $user = User::firstOrCreate(['email' => $email], ['name' => Str::before($email, '@'), 'password' => Hash::make(Str::random(32))]);
@@ -71,6 +76,8 @@ class GroupLeaderController extends Controller
             $added++;
         }
 
+        $tell($added);
+
         return back()->with('success', $added.' '.Str::plural('member', $added).' added and enrolled.');
     }
 
@@ -78,7 +85,7 @@ class GroupLeaderController extends Controller
     {
         $this->authorizeGroup($request, $group);
         $group->members()->detach($user->id);
-        \App\Models\Enrolment::where('user_id', $user->id)->where('group_id', $group->id)->whereNull('completed_at')->delete();
+        Enrolment::where('user_id', $user->id)->where('group_id', $group->id)->whereNull('completed_at')->delete();
 
         return back()->with('success', $user->name.' was removed and their seat freed up.');
     }
@@ -90,7 +97,7 @@ class GroupLeaderController extends Controller
         $rows = [['Name', 'Email', 'Programme', 'Progress %', 'Status', 'Completed', 'Certificate']];
         foreach ($group->members as $m) {
             foreach ($group->courses as $c) {
-                $e = \App\Models\Enrolment::where('user_id', $m->id)->where('course_id', $c->id)->first();
+                $e = Enrolment::where('user_id', $m->id)->where('course_id', $c->id)->first();
                 $cert = $m->certificates()->where('course_id', $c->id)->value('number');
                 $rows[] = [$m->name, $m->email, $c->title, $e?->progress_percent ?? 0, $e?->status_label ?? 'Not enrolled', $e?->completed_at?->format('Y-m-d') ?? '', $cert ?? ''];
             }

@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AccessController;
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Admin\BuilderController;
+use App\Http\Controllers\Admin\MaterialPagesController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\CartController;
@@ -18,6 +20,7 @@ use App\Http\Controllers\MaterialViewController;
 use App\Http\Controllers\MiscController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
 // ── Public ─────────────────────────────────────────────
@@ -93,7 +96,8 @@ Route::middleware(['signed', 'throttle:20,1,post-signed-links:'])->group(functio
     Route::get('/email-preferences', [AccessController::class, 'preferences'])->name('email-preferences');
     Route::post('/email-preferences', [AccessController::class, 'savePreferences']);
 });
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/session/refresh', SessionController::class)->middleware('throttle:60,1,get-session-refresh:')->name('session.refresh');
 Route::middleware('auth')->group(function () {
     Route::get('/email/verify', [AuthController::class, 'verifyNotice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verify'])->middleware('signed')->name('verification.verify');
@@ -169,20 +173,20 @@ Route::get('/admin/impersonate/{user}', [MiscController::class, 'impersonate'])-
 
 // ── Preparing "view online only" materials (staff browser → page images) ──
 Route::prefix('admin/material-pages')->middleware(['auth', 'role:admin|editor|facilitator'])->name('material-pages.')->group(function () {
-    Route::post('/next', [\App\Http\Controllers\Admin\MaterialPagesController::class, 'next'])->name('next');
-    Route::get('/{key}/source', [\App\Http\Controllers\Admin\MaterialPagesController::class, 'source'])->name('source');
-    Route::post('/{key}/pages/{page}', [\App\Http\Controllers\Admin\MaterialPagesController::class, 'store'])->whereNumber('page')->name('store');
-    Route::post('/{key}/finish', [\App\Http\Controllers\Admin\MaterialPagesController::class, 'finish'])->name('finish');
-    Route::post('/{key}/fail', [\App\Http\Controllers\Admin\MaterialPagesController::class, 'fail'])->name('fail');
+    Route::post('/next', [MaterialPagesController::class, 'next'])->name('next');
+    Route::get('/{key}/source', [MaterialPagesController::class, 'source'])->name('source');
+    Route::post('/{key}/pages/{page}', [MaterialPagesController::class, 'store'])->whereNumber('page')->name('store');
+    Route::post('/{key}/finish', [MaterialPagesController::class, 'finish'])->name('finish');
+    Route::post('/{key}/fail', [MaterialPagesController::class, 'fail'])->name('fail');
 });
 
 // ── Visual page builder (GrapesJS) ────────────────────────
 Route::prefix('admin/builder')->middleware(['auth', 'role:admin|editor'])->name('builder.')->group(function () {
-    Route::get('/dynamic-preview', [\App\Http\Controllers\Admin\BuilderController::class, 'dynamic'])->name('dynamic');
-    Route::post('/upload', [\App\Http\Controllers\Admin\BuilderController::class, 'upload'])->name('upload');
-    Route::get('/{type}/{id}', [\App\Http\Controllers\Admin\BuilderController::class, 'edit'])->whereIn('type', ['page', 'template', 'block'])->whereNumber('id')->name('edit');
-    Route::post('/{type}/{id}', [\App\Http\Controllers\Admin\BuilderController::class, 'save'])->whereIn('type', ['page', 'template', 'block'])->whereNumber('id')->name('save');
-    Route::post('/{type}/{id}/restore/{revision}', [\App\Http\Controllers\Admin\BuilderController::class, 'restore'])->name('restore');
+    Route::get('/dynamic-preview', [BuilderController::class, 'dynamic'])->name('dynamic');
+    Route::post('/upload', [BuilderController::class, 'upload'])->name('upload');
+    Route::get('/{type}/{id}', [BuilderController::class, 'edit'])->whereIn('type', ['page', 'template', 'block'])->whereNumber('id')->name('edit');
+    Route::post('/{type}/{id}', [BuilderController::class, 'save'])->whereIn('type', ['page', 'template', 'block'])->whereNumber('id')->name('save');
+    Route::post('/{type}/{id}/restore/{revision}', [BuilderController::class, 'restore'])->name('restore');
 });
 
 // Named alias used by menus and the header CTA

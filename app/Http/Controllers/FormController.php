@@ -53,7 +53,8 @@ class FormController extends Controller
             'user_agent' => substr((string) $request->userAgent(), 0, 250),
         ]);
 
-        $to = array_filter($form->notify_emails ?: [setting('contact_email', 'admin@acpm.co.za')]);
+        // Everybody on the list under System, Notifications is told by App\Support\AlertHooks
+        $to = array_filter($form->notify_emails ?: []);
         if ($to) {
             rescue(fn () => Mail::to($to)->queue(new FormSubmissionMail($submission)), null, false);
         }

@@ -4,12 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Models\Setting;
 use App\Notifications\LmsNotification;
+use App\Support\AlertHooks;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\KeyValue;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -22,8 +22,10 @@ use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 
 /** Site-wide settings (WordPress "Settings" + LearnDash settings + protection toggles). */
@@ -62,6 +64,8 @@ class Settings extends Page
         foreach (self::DEFAULTS as $key => $default) {
             $state[$key] = Setting::get($key, $default);
         }
+        // A type that no longer exists would stop the page from saving
+        $state['disabled_notifications'] = array_values(array_intersect((array) $state['disabled_notifications'], array_keys(LmsNotification::TYPES)));
         $this->form->fill($state);
     }
 
@@ -113,7 +117,7 @@ class Settings extends Page
                 ]),
                 Tab::make('Content protection')->icon(Heroicon::OutlinedShieldCheck)->columns(2)->schema([
                     Section::make()->columnSpanFull()->schema([
-                        \Filament\Schemas\Components\Text::make('Browsers cannot fully stop screenshots or screen recording. These layers make copying hard and make leaks traceable to a named learner.'),
+                        Text::make('Browsers cannot fully stop screenshots or screen recording. These layers make copying hard and make leaks traceable to a named learner.'),
                     ]),
                     Toggle::make('copy_protection')->label('Enable content protection on lessons')->columnSpanFull(),
                     Toggle::make('protect_no_copy')->label('Block copy, cut, text selection & right-click'),
@@ -124,7 +128,7 @@ class Settings extends Page
                     Toggle::make('single_session')->label('One active login per account (stops account sharing)'),
                 ]),
                 Tab::make('Emails')->icon(Heroicon::OutlinedEnvelope)->schema([
-                    CheckboxList::make('disabled_notifications')->label('Turn OFF these automatic emails')->columns(2)
+                    CheckboxList::make('disabled_notifications')->label('Turn OFF these automatic emails to learners')->helperText('Messages to ACPM staff are under System, Notifications.')->columns(2)
                         ->options(LmsNotification::TYPES),
                     Actions::make([
                         Action::make('testEmail')->label('Send me a test email')->icon(Heroicon::OutlinedPaperAirplane)->color('gray')
@@ -149,12 +153,12 @@ class Settings extends Page
                         Action::make('clearCache')->label('Clear caches')->icon(Heroicon::OutlinedArrowPath)->color('gray')->requiresConfirmation()
                             ->action(function () {
                                 Cache::flush();
-                                \Illuminate\Support\Facades\Artisan::call('view:clear');
+                                Artisan::call('view:clear');
                                 Notification::make()->title('Caches cleared')->success()->send();
                             }),
                         Action::make('backup')->label('Run backup now')->icon(Heroicon::OutlinedCircleStack)->color('gray')->requiresConfirmation()
                             ->action(function () {
-                                $code = rescue(fn () => \Illuminate\Support\Facades\Artisan::call('backup:run', ['--only-db' => true]), 1, false);
+                                $code = rescue(fn () => Artisan::call('backup:run', ['--only-db' => true]), 1, false);
                                 Notification::make()->title($code === 0 ? 'Database backup created' : 'Backup failed, check the logs')->{$code === 0 ? 'success' : 'danger'}()->send();
                             }),
                     ]),
@@ -175,7 +179,9 @@ class Settings extends Page
 
     public function save(): void
     {
-        foreach ($this->form->getState() as $key => $value) {
+        $state = $this->form->getState();
+        AlertHooks::settings('Settings', collect(self::DEFAULTS)->map(fn ($d, $k) => Setting::get($k, $d))->all(), $state, url('/admin/settings'));
+        foreach ($state as $key => $value) {
             Setting::put($key, $value);
         }
         Cache::forget('menus');

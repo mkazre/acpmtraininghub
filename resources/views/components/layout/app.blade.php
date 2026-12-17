@@ -98,6 +98,7 @@
         <x-copy-protection :user="$user" />
     @endif
 
+    <x-session-keeper />
     @livewireScripts
     @stack('scripts')
     <script>

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Lead;
 use App\Models\User;
 use App\Notifications\LmsNotification;
+use App\Support\AlertHooks;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 
@@ -15,6 +16,7 @@ class MarketingConsent
     public function set(string $email, bool $agreed, string $source): void
     {
         $email = strtolower(trim($email));
+        $before = $this->allowed($email);
         User::where('email', $email)->update(['marketing_opt_in' => $agreed]);
         $values = ['consent' => $agreed ? 'yes' : 'no', 'consent_at' => now(), 'consent_source' => $source];
         $lead = Lead::where('email', $email)->first();
@@ -22,6 +24,9 @@ class MarketingConsent
             $lead->update($values);
         } elseif (! $agreed) {
             Lead::create(['email' => $email, 'source' => 'Opt-out'] + $values); // remembered, so a later import cannot add them again
+        }
+        if ($before !== $agreed) {
+            AlertHooks::raise($agreed ? 'consent_yes' : 'consent_no', $email.($agreed ? ' agreed to marketing' : ' opted out of marketing'), ['Where: '.$source], url('/admin/leads'));
         }
     }
 

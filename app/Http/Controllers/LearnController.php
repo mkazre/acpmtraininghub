@@ -8,14 +8,12 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Quiz;
 use App\Models\Topic;
-use App\Models\User;
-use App\Notifications\LmsNotification;
 use App\Services\EnrolmentService;
 use App\Services\MaterialPages;
+use App\Services\PdfStamper;
 use App\Services\ProgressService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 
@@ -174,7 +172,7 @@ class LearnController extends Controller
 
         // Stamp PDFs with the learner's identity when protection is on
         if (setting('protect_stamp_pdfs', true) && str_ends_with(strtolower($path), '.pdf') && $request->user()) {
-            $stamped = app(\App\Services\PdfStamper::class)->stamp(Storage::disk($disk)->path($path), $request->user());
+            $stamped = app(PdfStamper::class)->stamp(Storage::disk($disk)->path($path), $request->user());
             if ($stamped) {
                 return response()->download($stamped, $m['name'] ?? basename($path))->deleteFileAfterSend();
             }
@@ -210,14 +208,6 @@ class LearnController extends Controller
         if ($lesson->assignment_auto_approve) {
             $enrolment = $this->enrolments->enrolment($user, $lesson->course);
             $enrolment && $this->progress->markComplete($enrolment, $lesson);
-        } else {
-            $staff = User::role(['admin', 'facilitator'])->get();
-            Notification::send($staff, new LmsNotification('assignment_submitted', [
-                'subject' => 'Assignment submitted: '.$lesson->title,
-                'heading' => 'New assignment to review',
-                'lines' => [$user->name.' submitted an assignment for “'.$lesson->title.'” ('.$lesson->course->title.').'],
-                'action' => ['Review in admin', url('/admin/assignments')],
-            ]));
         }
 
         return back()->with('success', $lesson->assignment_auto_approve ? 'Assignment uploaded and approved.' : 'Assignment uploaded. A facilitator will review it shortly.');

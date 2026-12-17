@@ -32,7 +32,8 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    // At least 8 hours, so a page left open over lunch or a meeting still works (see components/session-keeper).
+    'lifetime' => max(480, (int) env('SESSION_LIFETIME', 480)),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 

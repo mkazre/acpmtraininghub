@@ -22,7 +22,6 @@ class LmsNotification extends Notification implements ShouldQueue
         'lesson_completed' => 'Lesson completed',
         'course_completed' => 'Programme completed',
         'quiz_result' => 'Quiz result',
-        'assignment_submitted' => 'Assignment submitted (to facilitators)',
         'assignment_graded' => 'Assignment graded',
         'certificate_issued' => 'Certificate issued',
         'drip_unlocked' => 'Drip content unlocked',

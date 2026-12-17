@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Pages;
 
 use App\Filament\Resources\Users\UserResource;
+use App\Support\AlertHooks;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -17,6 +18,18 @@ class EditUser extends EditRecord
         $data['name'] = trim(($data['first_name'] ?? '').' '.($data['last_name'] ?? '')) ?: $this->record->name;
 
         return $data;
+    }
+
+    private array $rolesBefore = [];
+
+    protected function beforeSave(): void
+    {
+        $this->rolesBefore = $this->record->roles()->pluck('name')->all();
+    }
+
+    protected function afterSave(): void
+    {
+        AlertHooks::roles($this->record, $this->rolesBefore, $this->record->roles()->pluck('name')->all());
     }
 
     protected function getHeaderActions(): array

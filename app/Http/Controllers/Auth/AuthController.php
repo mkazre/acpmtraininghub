@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Commerce\CartService;
+use App\Services\CompanyService;
+use App\Services\GlueUp\GlueUpSync;
 use App\Support\WordPressPassword;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\Request;
@@ -43,6 +47,7 @@ class AuthController extends Controller
         }
 
         if (! $ok) {
+            event(new Failed('web', $user, ['email' => $data['email']])); // counted in App\Support\AlertHooks
             throw ValidationException::withMessages(['email' => 'Those details do not match our records.']);
         }
 
@@ -119,9 +124,9 @@ class AuthController extends Controller
             event(new Verified($user));
         }
         if (setting('glueup_sync_members', false)) {
-            rescue(fn () => app(\App\Services\GlueUp\GlueUpSync::class)->link($user));
+            rescue(fn () => app(GlueUpSync::class)->link($user));
         }
-        rescue(fn () => app(\App\Services\CompanyService::class)->linkUser($user));
+        rescue(fn () => app(CompanyService::class)->linkUser($user));
 
         return redirect()->route('my-learning')->with('success', 'Thank you, your email address is verified.');
     }
@@ -143,6 +148,6 @@ class AuthController extends Controller
     protected function afterLogin(Request $request, User $user, string $guestSession): void
     {
         $user->forceFill(['active_session_id' => $request->session()->getId(), 'last_login_at' => now()])->saveQuietly();
-        rescue(fn () => app(\App\Services\Commerce\CartService::class)->mergeGuestCart($guestSession, $user->id), null, false);
+        rescue(fn () => app(CartService::class)->mergeGuestCart($guestSession, $user->id), null, false);
     }
 }

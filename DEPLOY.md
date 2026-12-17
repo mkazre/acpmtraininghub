@@ -82,7 +82,7 @@ Open **https://acpmtraininghub.com** in a private window: you should see the new
    ```
 
    Click **Add New Cron Job**. Certificates and account emails are sent immediately and do not depend on it. Email campaigns, requests to leads and the Glue Up update do need it.
-2. **Test email.** Log out, click **Forgot password**, enter your admin email, and check that the email arrives (look in spam too).
+2. **Test email.** Log out, click **Forgot password**, enter your admin email, and check that the email arrives (look in spam too). Then open **System → Notifications** in the admin panel, add the ACPM staff addresses that should hear about sign-ups, orders and problems, save, and click **Send a test**.
 3. **Review the imported courses** in `/admin` → **Programmes**:
    - The 17 drafts are unpublished, as on the old site.
    - Add CPD credits per course (the export has none).

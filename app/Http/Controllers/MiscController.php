@@ -9,8 +9,10 @@ use App\Models\LiveSession;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\AlertHooks;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Spatie\Sitemap\Sitemap;
 use Spatie\Sitemap\Tags\Url;
 
@@ -20,7 +22,7 @@ class MiscController extends Controller
     {
         return response($session->toIcs(), 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
-            'Content-Disposition' => 'attachment; filename="'.\Illuminate\Support\Str::slug($session->title).'.ics"',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug($session->title).'.ics"',
         ]);
     }
 
@@ -110,6 +112,7 @@ class MiscController extends Controller
         abort_if($user->hasRole('admin'), 403, 'Administrators cannot be impersonated.');
         $adminId = $request->user()->id;
         activity()->causedBy($request->user())->performedOn($user)->log('impersonated');
+        AlertHooks::raise('impersonate', $request->user()->name.' logged in as '.$user->name, [$request->user()->name.' opened the website as '.$user->name.' ('.$user->email.').'], url('/admin/activities'));
         Auth::login($user);
         $request->session()->put('impersonator_id', $adminId);
         $user->forceFill(['active_session_id' => $request->session()->getId()])->saveQuietly();

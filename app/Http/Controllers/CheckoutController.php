@@ -12,6 +12,7 @@ use App\Services\Commerce\CartService;
 use App\Services\Commerce\OrderService;
 use App\Services\EnrolmentService;
 use App\Services\Payments\PaymentManager;
+use App\Support\AlertHooks;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -118,6 +119,10 @@ class CheckoutController extends Controller
             $result = $gateway->initiate($order);
         } catch (\Throwable $e) {
             Log::error('Payment initiation failed', ['order' => $order->number, 'error' => $e->getMessage()]);
+            AlertHooks::raise('payment_error', 'A buyer could not reach the payment page', [
+                'Order '.$order->number.' for '.money($order->total_cents).' by '.$request->user()->name.' ('.$request->user()->email.').',
+                'Payment provider: '.$order->gateway.'. The details are in the log on the server.',
+            ], url('/admin/orders/'.$order->number), ['dedupe' => $order->gateway, 'hours' => 2]);
 
             return redirect()->route('checkout')->with('error', 'We could not reach the payment provider. Please try again or choose another payment method.');
         }

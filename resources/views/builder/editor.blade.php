@@ -147,10 +147,11 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<x-session-keeper />
 <script src="https://unpkg.com/grapesjs@0.21.13/dist/grapes.min.js"></script>
 <script>
 (() => {
-    const CSRF = document.querySelector('meta[name=csrf-token]').content;
+    const CSRF = () => document.querySelector('meta[name=csrf-token]').content;
     const cfg = {
         project: @json($project),
         html: @json($html),
@@ -213,12 +214,14 @@
             assets: cfg.assets,
             upload: cfg.uploadUrl,
             uploadName: 'files',
-            headers: { 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
+            headers: { 'X-CSRF-TOKEN': CSRF(), 'Accept': 'application/json' },
             multiUpload: true,
             autoAdd: true,
         },
         colorPicker: { appendTo: 'parent', offset: { top: 26, left: -166 } },
     });
+
+    addEventListener('acpm:token', (e) => { editor.AssetManager.getConfig().headers['X-CSRF-TOKEN'] = e.detail; });
 
     // ── Brand colour swatches in colour pickers
     editor.on('load', () => {
@@ -371,7 +374,8 @@
         if (publish) body.append('publish', '1');
         savedEl.textContent = 'Saving…';
         try {
-            const res = await fetch(cfg.saveUrl, { method: 'POST', body, headers: { 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }, credentials: 'same-origin' });
+            await window.acpmSession?.fresh();
+            const res = await fetch(cfg.saveUrl, { method: 'POST', body, headers: { 'X-CSRF-TOKEN': CSRF(), 'Accept': 'application/json' }, credentials: 'same-origin' });
             if (!res.ok) throw new Error(res.status);
             const j = await res.json();
             dirty = false;

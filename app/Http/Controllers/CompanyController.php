@@ -209,10 +209,10 @@ class CompanyController extends Controller
     {
         $this->manage($request, $company);
         $data = $request->validate(['tokens' => 'required|integer|min:1|max:10000', 'message' => 'nullable|string|max:1000']);
-        $this->companies->tellAcpm('Token request from '.$company->name, [
+        app(StaffAlerts::class)->raise('company_quote', 'Token request from '.$company->name, [
             $request->user()->name.' ('.$request->user()->email.') would like '.$data['tokens'].' tokens for '.$company->name.'.',
             ($data['message'] ?? null) ? 'Message: '.$data['message'] : null,
-        ], $this->companies->adminUrl($company));
+        ], $this->companies->adminUrl($company), ['reply_to' => $request->user()->email]);
 
         return back()->with('success', 'Thank you. ACPM will contact you about '.$data['tokens'].' tokens.');
     }

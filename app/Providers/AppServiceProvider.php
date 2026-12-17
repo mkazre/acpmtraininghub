@@ -6,6 +6,8 @@ use App\Services\Certificates\CertificateSigner;
 use App\Services\Certificates\LocalSigner;
 use App\Services\Certificates\PrivySealSigner;
 use App\Services\Commerce\CartService;
+use App\Services\StaffAlerts;
+use App\Support\AlertHooks;
 use App\Support\PendingMigrations;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Pagination\Paginator;
@@ -19,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(CartService::class);
+        $this->app->singleton(StaffAlerts::class);
 
         $this->app->bind(CertificateSigner::class, function () {
             $c = config('services.privyseal');
@@ -50,6 +53,8 @@ class AppServiceProvider extends ServiceProvider
                 app(CartService::class)->mergeGuestCart($old, $e->user->id);
             }
         });
+
+        AlertHooks::register(); // emails to ACPM staff, see System, Notifications
 
         View::composer(['components.layout.*', 'layouts.*'], function ($view) {
             $view->with('cartCount', rescue(fn () => app(CartService::class)->count(), 0, false));
