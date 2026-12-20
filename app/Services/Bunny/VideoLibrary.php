@@ -67,6 +67,15 @@ class VideoLibrary
         ];
     }
 
+    /** Asks Bunny to download a video from another website itself, so it does not pass through the hosting. Bunny does not say which video it made. */
+    public function fetch(string $url, string $title, array $headers = []): void
+    {
+        $res = $this->call('POST', '/videos/fetch', array_filter(['url' => $url, 'title' => $title, 'headers' => $headers ?: null]));
+        if (array_key_exists('success', $res) && ! $res['success']) {
+            throw new BunnyException('Bunny did not accept the link: '.($res['message'] ?? 'no reason given').'.');
+        }
+    }
+
     /** @return array{total: int, items: list<array>} */
     public function videos(int $page = 1, int $perPage = 25, ?string $search = null): array
     {
@@ -116,6 +125,8 @@ class VideoLibrary
             throw new BunnyException(match ($res->status()) {
                 401, 403 => 'Bunny refused the video library key. Check the library ID and the API key.',
                 404 => 'Bunny does not know this video or library.',
+                422 => 'Bunny could not download the video from the other website.',
+                429 => 'Bunny is busy with other videos. It will be tried again.',
                 default => 'Bunny answered with error '.$res->status().'.',
             });
         }

@@ -19,6 +19,7 @@ class Quiz extends Model
         'show_feedback' => 'boolean',
         'show_correct_answers' => 'boolean',
         'required_for_completion' => 'boolean',
+        'partial_credit' => 'boolean',
     ];
 
     public function course(): BelongsTo

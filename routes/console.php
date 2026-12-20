@@ -2,6 +2,7 @@
 
 use App\Models\Setting;
 use App\Services\Bunny\FileMover;
+use App\Services\Bunny\VideoFetcher;
 use App\Services\Memberships;
 use App\Services\StaffAlerts;
 use Illuminate\Support\Facades\Schedule;
@@ -30,6 +31,7 @@ Schedule::call(fn () => app(StaffAlerts::class)->tick())->name('staff-alerts')->
 
 // Finishes work at Bunny that could not be done at the time
 Schedule::call(fn () => app(FileMover::class)->tidy())->name('bunny-files')->everyTenMinutes()->withoutOverlapping(15);
+Schedule::call(fn () => app(VideoFetcher::class)->tick())->name('bunny-video-fetches')->everyFiveMinutes()->withoutOverlapping(10);
 
 Schedule::command('backup:clean')->dailyAt('01:30');
 Schedule::command('backup:run')->dailyAt('02:00')->withoutOverlapping();

@@ -145,7 +145,15 @@ class QuizGrader
 
             case 'multiple':
                 $expected = $answers->where('is_correct', true)->pluck('id')->map('strval')->sort()->values()->all();
-                $given = collect((array) $given)->map('strval')->sort()->values()->all();
+                $given = collect((array) $given)->map('strval')->unique()->sort()->values()->all();
+                if ($q->quiz?->partial_credit && $expected) {
+                    // Part marks, as ClassMarker did: a share of the points for each right answer, less one share for each wrong one.
+                    $right = count(array_intersect($given, $expected));
+                    $wrong = count($given) - $right;
+                    $earned = round($q->points * max(0, $right - $wrong) / count($expected), 2);
+
+                    return [$expected === $given, $earned, false];
+                }
 
                 return $this->result($expected === $given, $q->points);
 

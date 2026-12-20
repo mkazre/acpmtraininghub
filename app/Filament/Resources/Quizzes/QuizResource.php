@@ -57,6 +57,8 @@ class QuizResource extends Resource
                 TextInput::make('max_attempts')->numeric()->helperText('Blank = unlimited'),
                 TextInput::make('retake_cooldown_hours')->label('Retake cooldown')->numeric()->suffix('hours'),
                 TextInput::make('question_limit')->label('Questions per attempt')->numeric()->helperText('Draw a random subset (question pool).'),
+                Toggle::make('partial_credit')->label('Part marks')->inline(false)
+                    ->helperText('For questions with several answers: part of the points for each right answer, less part for each wrong one.'),
                 Toggle::make('randomise_questions')->label('Shuffle questions')->inline(false),
                 Toggle::make('randomise_answers')->label('Shuffle answers')->inline(false),
                 Toggle::make('required_for_completion')->label('Must pass to complete')->default(true)->inline(false),
