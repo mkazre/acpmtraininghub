@@ -104,10 +104,11 @@ class VideoFetcher
             // the video plays anyway; Learning, Videos can lower it later
         }
         $course = $lesson->course;
-        if ($fetch->publish_when_ready && $course && $course->status === 'draft') {
+        $fetch->fill(['status' => 'done', 'message' => null])->save();
+        $waiting = VideoFetch::where('status', '!=', 'done')->whereIn('lesson_id', $course?->lessons()->pluck('id') ?? [])->exists(); // publish only when every video of the course is in
+        if ($fetch->publish_when_ready && $course && $course->status === 'draft' && ! $waiting) {
             $course->update(['status' => 'published', 'published_at' => $course->published_at ?? now()]);
         }
-        $fetch->fill(['status' => 'done', 'message' => null])->save();
     }
 
     /** @return array{0: string, 1: array<string, string>} the address Bunny downloads and the headers it must send */

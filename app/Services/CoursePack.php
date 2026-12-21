@@ -35,8 +35,8 @@ class CoursePack
             $rows[] = [
                 'title' => $c['title'],
                 'outcome' => $exists ? 'Already there, left as it is' : ($try ? 'Will be added' : 'Added'),
-                'questions' => count($c['quiz']['questions'] ?? []),
-                'video' => ! empty($c['video_url']),
+                'questions' => collect($this->chapters($c))->sum(fn ($l) => count($l['quiz']['questions'] ?? [])),
+                'video' => collect($this->chapters($c))->contains(fn ($l) => ! empty($l['video_url'])),
             ];
         }
         if (! $try) {
@@ -52,18 +52,33 @@ class CoursePack
         return $rows;
     }
 
+    /** The lessons of a course: the newer "lessons" list, or the older single lesson with its quiz and video. */
+    private function chapters(array $c): array
+    {
+        if (is_array($c['lessons'] ?? null)) {
+            return array_values($c['lessons']);
+        }
+
+        return is_array($c['lesson'] ?? null) ? [['quiz' => $c['quiz'] ?? null, 'video_url' => $c['video_url'] ?? null] + $c['lesson']] : [];
+    }
+
     private function validate(mixed $c, int $n): void
     {
         $bad = fn (string $why) => throw new InvalidArgumentException("Course $n in the file: $why");
-        if (! is_array($c) || empty($c['title']) || empty($c['slug']) || ! is_array($c['lesson'] ?? null)) {
+        if (! is_array($c) || empty($c['title']) || empty($c['slug']) || ! $this->chapters($c)) {
             $bad('the title, address or lesson is missing.');
         }
-        if (! empty($c['video_url']) && ! VideoFetcher::canFetch($c['video_url'])) {
-            $bad('the video link is not one Bunny can fetch.');
-        }
-        foreach ($c['quiz']['questions'] ?? [] as $q) {
-            if (! isset(Question::TYPES[$q['type'] ?? '']) || empty($q['prompt']) || empty($q['answers']) || ! collect($q['answers'])->contains('correct', true)) {
-                $bad('a quiz question has no right answer.');
+        foreach ($this->chapters($c) as $lesson) {
+            if (empty($lesson['title'])) {
+                $bad('a lesson has no title.');
+            }
+            if (! empty($lesson['video_url']) && ! VideoFetcher::canFetch($lesson['video_url'])) {
+                $bad('the video link is not one Bunny can fetch.');
+            }
+            foreach ($lesson['quiz']['questions'] ?? [] as $q) {
+                if (! isset(Question::TYPES[$q['type'] ?? '']) || empty($q['prompt']) || empty($q['answers']) || ! collect($q['answers'])->contains('correct', true)) {
+                    $bad('a quiz question has no right answer.');
+                }
             }
         }
     }
@@ -77,29 +92,37 @@ class CoursePack
             'access_mode' => $c['access_mode'] ?? 'buy', 'price_cents' => (int) ($c['price_cents'] ?? 0),
             'linear_progression' => true, 'certificate_enabled' => true, 'status' => 'draft',
         ]);
-        $lesson = Lesson::create([
-            'course_id' => $course->id, 'title' => $c['lesson']['title'], 'slug' => Str::slug($c['lesson']['title']),
-            'body' => $c['lesson']['body'] ?? null, 'sort' => 1, 'drip_type' => 'none',
-        ]);
-        if (! empty($c['quiz']['questions'])) {
-            $quiz = Quiz::create([
-                'course_id' => $course->id, 'title' => $c['quiz']['title'], 'slug' => Str::slug($c['quiz']['title']),
-                'description' => '<p>Pass mark: '.(int) ($c['quiz']['pass_percent'] ?? 70).'%</p>',
-                'pass_percent' => (int) ($c['quiz']['pass_percent'] ?? 70), 'partial_credit' => (bool) ($c['quiz']['partial_credit'] ?? false),
-                'show_feedback' => true, 'show_correct_answers' => false, 'required_for_completion' => true, 'sort' => 1000,
+        foreach ($this->chapters($c) as $n => $l) {
+            $lesson = Lesson::create([
+                'course_id' => $course->id, 'title' => $l['title'], 'slug' => Str::slug($l['title']),
+                'body' => $l['body'] ?? null, 'sort' => $n + 1, 'drip_type' => 'none',
             ]);
-            foreach (array_values($c['quiz']['questions']) as $i => $q) {
-                $question = $quiz->questions()->create(['type' => $q['type'], 'prompt' => '<p>'.e($q['prompt']).'</p>', 'points' => $q['points'] ?? 1, 'sort' => $i + 1]);
-                foreach (array_values($q['answers']) as $j => $a) {
-                    $question->answers()->create(['text' => $a['text'], 'is_correct' => (bool) ($a['correct'] ?? false), 'sort' => $j + 1]);
-                }
+            if (! empty($l['quiz']['questions'])) {
+                $this->addQuiz($course, $lesson, $l['quiz'], $n + 1);
+            }
+            if (! empty($l['video_url'])) {
+                VideoFetch::create([
+                    'lesson_id' => $lesson->id, 'source_url' => $l['video_url'], 'title' => $l['video_title'] ?? ($c['title'].': '.$l['title']),
+                    'publish_when_ready' => (bool) ($c['publish_when_ready'] ?? false),
+                ]);
             }
         }
-        if (! empty($c['video_url'])) {
-            VideoFetch::create([
-                'lesson_id' => $lesson->id, 'source_url' => $c['video_url'], 'title' => $c['title'],
-                'publish_when_ready' => (bool) ($c['publish_when_ready'] ?? false),
-            ]);
+    }
+
+    /** A quiz that belongs to its lesson and comes straight after it. */
+    private function addQuiz(Course $course, Lesson $lesson, array $q, int $n): void
+    {
+        $quiz = Quiz::create([
+            'course_id' => $course->id, 'lesson_id' => $lesson->id, 'title' => $q['title'], 'slug' => Str::slug($q['title']),
+            'description' => '<p>Pass mark: '.(int) ($q['pass_percent'] ?? 70).'%</p>',
+            'pass_percent' => (int) ($q['pass_percent'] ?? 70), 'partial_credit' => (bool) ($q['partial_credit'] ?? false),
+            'show_feedback' => true, 'show_correct_answers' => false, 'required_for_completion' => true, 'sort' => $n,
+        ]);
+        foreach (array_values($q['questions']) as $i => $question) {
+            $row = $quiz->questions()->create(['type' => $question['type'], 'prompt' => '<p>'.e($question['prompt']).'</p>', 'points' => $question['points'] ?? 1, 'sort' => $i + 1]);
+            foreach (array_values($question['answers']) as $j => $a) {
+                $row->answers()->create(['text' => $a['text'], 'is_correct' => (bool) ($a['correct'] ?? false), 'sort' => $j + 1]);
+            }
         }
     }
 }
