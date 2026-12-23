@@ -12,7 +12,7 @@ class ManageTokenPrices extends ManageRecords
 {
     protected static string $resource = TokenPriceResource::class;
 
-    protected ?string $subheading = 'What companies pay for tokens. Set one price per token, add packs with a better price, or both. VAT is included. Orders already placed keep their price.';
+    protected ?string $subheading = 'What companies pay for tokens. Set one price per token, add packs with a better price, or both. VAT follows Settings, Payments. Orders already placed keep their price.';
 
     protected function getHeaderActions(): array
     {

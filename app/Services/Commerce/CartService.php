@@ -5,7 +5,7 @@ namespace App\Services\Commerce;
 use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Product;
-use App\Support\Money;
+use App\Support\Vat;
 
 class CartService
 {
@@ -91,7 +91,8 @@ class CartService
     }
 
     /**
-     * Prices are VAT-inclusive (South African convention). VAT is extracted from the total.
+     * Each line follows its programme's VAT choice: VAT inside the price, VAT added on top, or none.
+     * A coupon is shared over the lines it applies to before VAT is worked out.
      */
     public function totals(?Cart $cart, ?Coupon $coupon = null): array
     {
@@ -105,24 +106,42 @@ class CartService
             $unit = $item->product->priceFor($user);
             $line = $unit * $item->quantity;
             $subtotal += $line;
-            if (! $coupon || empty($coupon->product_ids) || in_array($item->product_id, array_map('intval', $coupon->product_ids))) {
+            $covered = ! $coupon || empty($coupon->product_ids) || in_array($item->product_id, array_map('intval', $coupon->product_ids));
+            if ($covered) {
                 $eligible += $line;
             }
-            $lines[] = ['item' => $item, 'unit' => $unit, 'total' => $line];
+            $lines[] = ['item' => $item, 'unit' => $unit, 'total' => $line, 'vat_mode' => Vat::forProduct($item->product), 'covered' => $covered];
         }
 
         $discount = 0;
         if ($coupon && ! $coupon->validationError($subtotal, $user)) {
-            $discount = $coupon->discountFor($eligible);
+            $discount = min($eligible, $coupon->discountFor($eligible));
         }
-        $total = max(0, $subtotal - $discount);
+
+        $rate = Vat::rate();
+        $keep = $eligible > 0 ? ($eligible - $discount) / $eligible : 1; // share of a covered line left after the coupon
+        $vat = 0.0;
+        $added = 0.0;
+        foreach ($lines as $line) {
+            $paid = $line['total'] * ($line['covered'] ? $keep : 1);
+            if ($line['vat_mode'] === 'inclusive') {
+                $vat += $paid - $paid / (1 + $rate);
+            } elseif ($line['vat_mode'] === 'exclusive') {
+                $vat += $paid * $rate;
+                $added += $paid * $rate;
+            }
+        }
+        $added = (int) round($added);
 
         return [
             'lines' => $lines,
             'subtotal' => $subtotal,
             'discount' => $discount,
-            'total' => $total,
-            'vat' => Money::vatFromInclusive($total),
+            'total' => max(0, $subtotal - $discount) + $added,
+            'vat' => (int) round($vat),
+            'vat_added' => $added,
+            'vat_rate' => round($rate * 100, 2),
+            'vat_label' => Vat::totalLabel((int) round($vat), $added),
             'coupon' => $discount > 0 ? $coupon : null,
         ];
     }

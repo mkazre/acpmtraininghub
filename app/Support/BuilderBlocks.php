@@ -90,7 +90,7 @@ class BuilderBlocks
             $b('strip', 'Heading strip', 'ACPM sections', 'band', '<section class="b-section is-tight bg-surface"><div class="b-container b-strip"><h2>[Short statement]</h2><a href="#" class="b-btn is-navy">[Button]</a></div></section>'),
 
             // Dynamic (live data)
-            $b('dyn-courses', 'Programme grid', 'Dynamic content', 'grid', $dyn('course-grid', 'data-limit="6" data-sort="newest"')),
+            $b('dyn-courses', 'Programme grid', 'Dynamic content', 'grid', $dyn('course-grid', 'data-limit="6" data-sort="order"')),
             $b('dyn-featured', 'Featured programmes', 'Dynamic content', 'grid', $dyn('course-grid', 'data-limit="3" data-sort="featured"')),
             $b('dyn-cats', 'Category cards', 'Dynamic content', 'cards', $dyn('category-grid', 'data-limit="9"')),
             $b('dyn-sessions', 'Upcoming sessions', 'Dynamic content', 'cal', $dyn('upcoming-sessions', 'data-limit="4"')),

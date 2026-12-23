@@ -54,6 +54,16 @@ class Course extends Model
 
     protected ?Collection $stepsCache = null;
 
+    protected static function booted(): void
+    {
+        // a new programme goes to the end of the order set in the admin panel
+        static::creating(function (Course $course) {
+            if (! $course->sort) {
+                $course->sort = (int) static::withTrashed()->max('sort') + 1;
+            }
+        });
+    }
+
     public function getRouteKeyName(): string
     {
         return 'slug';

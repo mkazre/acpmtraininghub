@@ -32,7 +32,7 @@
     @if(! empty($b['address'])){!! nl2br(e($b['address'])) !!}<br>@endif
     {{ $b['email'] ?? $order->user?->email }}</p>
 <table class="items">
-    <thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price (incl. VAT)</th><th class="r">Amount</th></tr></thead>
+    <thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead>
     <tbody>
         @foreach($order->items as $i)
             <tr><td>{{ $i->name }}</td><td class="r">{{ $i->quantity }}</td><td class="r">{{ money($i->unit_price_cents) }}</td><td class="r">{{ money($i->total_cents) }}</td></tr>
@@ -42,8 +42,10 @@
 <table class="totals">
     <tr><td class="muted">Subtotal</td><td class="r">{{ money($order->subtotal_cents) }}</td></tr>
     @if($order->discount_cents)<tr><td class="muted">Discount{{ $order->coupon ? ' ('.$order->coupon->code.')' : '' }}</td><td class="r">− {{ money($order->discount_cents) }}</td></tr>@endif
-    <tr><td class="muted">Total excl. VAT</td><td class="r">{{ money($order->total_cents - $order->vat_cents) }}</td></tr>
-    <tr><td class="muted">VAT @ 15%</td><td class="r">{{ money($order->vat_cents) }}</td></tr>
+    @if($order->vat_cents > 0)
+        <tr><td class="muted">Total excl. VAT</td><td class="r">{{ money($order->total_cents - $order->vat_cents) }}</td></tr>
+        <tr><td class="muted">VAT @ {{ \App\Support\Vat::percent($order->vat_rate ?? 15) }}</td><td class="r">{{ money($order->vat_cents) }}</td></tr>
+    @endif
     <tr class="grand"><td>Total (ZAR)</td><td class="r">{{ money($order->total_cents) }}</td></tr>
 </table>
 <p class="muted" style="margin-top:36px">Payment method: {{ strtoupper((string) $order->gateway) }}@if($order->gateway_ref) · Ref {{ $order->gateway_ref }}@endif. Thank you for investing in your professional development with the ACPM Training Hub.</p>

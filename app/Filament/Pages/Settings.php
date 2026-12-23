@@ -5,12 +5,14 @@ namespace App\Filament\Pages;
 use App\Models\Setting;
 use App\Notifications\LmsNotification;
 use App\Support\AlertHooks;
+use App\Support\Vat;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -51,7 +53,7 @@ class Settings extends Page
         'announcement_enabled' => true, 'announcement_text' => null, 'announcement_url' => null, 'announcement_link_label' => 'Renew now',
         'cpd_target' => 25, 'certificate_prefix' => 'ACPM', 'councils' => [], 'membership_grades' => [],
         'auto_advance' => true, 'discussions_enabled' => true, 'moderate_discussions' => false, 'auto_approve_reviews' => false, 'gifting_enabled' => true,
-        'payment_gateways' => ['payfast', 'eft'], 'vat_rate' => 15, 'vat_number' => '[ACPM VAT number]', 'vat_note' => 'Prices include 15% VAT.', 'invoice_prefix' => 'INV',
+        'payment_gateways' => ['payfast', 'eft'], 'vat_mode' => 'inclusive', 'vat_rate' => 15, 'vat_number' => '[ACPM VAT number]', 'vat_note' => null, 'invoice_prefix' => 'INV',
         'eft_enabled' => true, 'eft_instructions' => null,
         'copy_protection' => true, 'protect_no_copy' => true, 'protect_no_print' => true, 'protect_watermark' => true, 'protect_devtools' => true, 'protect_stamp_pdfs' => true, 'single_session' => true,
         'video_quality' => '720',
@@ -111,9 +113,12 @@ class Settings extends Page
                     CheckboxList::make('payment_gateways')->label('Active payment methods')->options([
                         'payfast' => 'PayFast (cards, Instant EFT, SnapScan)', 'yoco' => 'Yoco (cards)', 'paystack' => 'Paystack', 'eft' => 'Manual EFT / bank transfer', 'test' => 'Test gateway (staging only)',
                     ])->columnSpanFull()->helperText('API keys are configured in the server .env file for security.'),
-                    TextInput::make('vat_rate')->numeric()->suffix('%'),
+                    Select::make('vat_mode')->label('VAT')->options(Vat::MODES)->required()->native(false)->default('inclusive')
+                        ->helperText('For the whole website. A programme can choose differently on its Access & pricing tab.'),
+                    TextInput::make('vat_rate')->label('VAT rate')->numeric()->minValue(0)->maxValue(100)->suffix('%')->required()->default(15),
                     TextInput::make('vat_number')->label('ACPM VAT number'),
-                    TextInput::make('vat_note'),
+                    TextInput::make('vat_note')->label('Note under prices')->placeholder('Nothing is shown')
+                        ->helperText('Optional, for example "Prices include 15% VAT." When VAT is added at checkout, "+ 15% VAT" is shown next to prices anyway.'),
                     TextInput::make('invoice_prefix'),
                     Textarea::make('eft_instructions')->label('EFT banking details & instructions')->rows(4)->columnSpanFull(),
                 ]),

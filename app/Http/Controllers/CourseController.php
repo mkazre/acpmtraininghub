@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\Review;
+use App\Models\Webhook;
+use App\Services\AccessService;
 use App\Services\EnrolmentService;
 use App\Services\ProgressService;
 use Illuminate\Http\Request;
@@ -29,13 +31,13 @@ class CourseController extends Controller
         $outline = $this->progress->outline($course, $enrolment);
 
         $reviews = $course->reviews()->where('is_approved', true)->with('user')->limit(6)->get();
-        $related = Course::published()->where('id', '!=', $course->id)->where('category_id', $course->category_id)->with('category')->limit(3)->get();
+        $related = Course::published()->where('id', '!=', $course->id)->where('category_id', $course->category_id)->with('category')->orderBy('sort')->orderByDesc('published_at')->limit(3)->get();
 
         return view('courses.show', [
             'course' => $course,
             'enrolment' => $enrolment,
             'outline' => $outline,
-            'grant' => $enrolment?->isActive() ? null : app(\App\Services\AccessService::class)->grantFor($user, $course),
+            'grant' => $enrolment?->isActive() ? null : app(AccessService::class)->grantFor($user, $course),
             'missingPrereqs' => $this->enrolments->missingPrerequisites($user, $course),
             'nextSession' => $course->nextLiveSession(),
             'rating' => $course->ratingSummary(),
@@ -65,7 +67,7 @@ class CourseController extends Controller
         }
 
         $this->enrolments->enrol($user, $course, 'free');
-        \App\Models\Webhook::dispatchEvent('enrolment.created', ['user' => $user->email, 'course' => $course->slug]);
+        Webhook::dispatchEvent('enrolment.created', ['user' => $user->email, 'course' => $course->slug]);
 
         return redirect()->route('courses.resume', $course)->with('success', 'You are enrolled. Welcome to '.$course->title.'!');
     }

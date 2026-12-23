@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Vat;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -56,5 +57,11 @@ class Order extends Model
     public function refundedCents(): int
     {
         return (int) $this->refunds()->sum('amount_cents');
+    }
+
+    /** "VAT included (15%)", "VAT (15%)", or nothing when no VAT was charged. Old orders had 15% inside the price. */
+    public function vatLabel(): ?string
+    {
+        return Vat::totalLabel((int) $this->vat_cents, (int) $this->vat_added_cents, $this->vat_rate ?? 15);
     }
 }

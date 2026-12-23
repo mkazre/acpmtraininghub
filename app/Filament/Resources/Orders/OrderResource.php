@@ -60,7 +60,9 @@ class OrderResource extends Resource
 
     public static function statusColor(?string $s): string
     {
-        return match ($s) { 'paid' => 'success', 'pending' => 'warning', 'failed', 'cancelled' => 'danger', default => 'gray' };
+        return match ($s) {
+            'paid' => 'success', 'pending' => 'warning', 'failed', 'cancelled' => 'danger', default => 'gray'
+        };
     }
 
     public static function infolist(Schema $schema): Schema
@@ -76,7 +78,7 @@ class OrderResource extends Resource
                 Grid::make(2)->schema([
                     TextEntry::make('subtotal_cents')->label('Subtotal')->formatStateUsing(fn ($state) => Money::format($state)),
                     TextEntry::make('discount_cents')->label('Discount')->formatStateUsing(fn ($state, $record) => $state ? '− '.Money::format($state).($record->coupon ? ' ('.$record->coupon->code.')' : '') : '—'),
-                    TextEntry::make('vat_cents')->label('Includes VAT (15%)')->formatStateUsing(fn ($state) => Money::format($state)),
+                    TextEntry::make('vat_cents')->label(fn ($record) => $record?->vatLabel() ?? 'VAT')->formatStateUsing(fn ($state) => $state ? Money::format($state) : 'None'),
                     TextEntry::make('total_cents')->label('Total')->formatStateUsing(fn ($state) => Money::format($state))->weight('bold')->size('lg'),
                 ]),
             ]),

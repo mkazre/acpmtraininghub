@@ -42,7 +42,7 @@
 <div class="rp-kpis">
     <div class="rp-card"><p>Enrolments</p><strong>{{ number_format($enrolments) }}</strong></div>
     <div class="rp-card"><p>Completions</p><strong>{{ number_format($completions) }}</strong></div>
-    <div class="rp-card"><p>Revenue (incl. VAT)</p><strong>{{ \App\Support\Money::format($revenue) }}</strong></div>
+    <div class="rp-card"><p>Revenue (as paid)</p><strong>{{ \App\Support\Money::format($revenue) }}</strong></div>
     <div class="rp-card"><p>Paid orders</p><strong>{{ number_format($orders) }}</strong></div>
     <div class="rp-card"><p>CPD credits awarded</p><strong>{{ rtrim(rtrim(number_format($cpd, 1), '0'), '.') ?: 0 }}</strong></div>
     <div class="rp-card"><p>Avg quiz score</p><strong>{{ $avgScore !== null ? round($avgScore).'%' : '—' }}</strong></div>

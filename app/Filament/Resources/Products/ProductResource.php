@@ -55,7 +55,7 @@ class ProductResource extends Resource
                 Textarea::make('description')->rows(3)->columnSpanFull(),
                 Fields::active(),
             ]),
-            Section::make('Pricing (VAT inclusive)')->columns(3)->columnSpanFull()->schema([
+            Section::make('Pricing')->columns(3)->columnSpanFull()->schema([
                 Fields::money('price_cents', 'Price')->required(),
                 Fields::money('member_price_cents', 'Member price'),
                 Fields::money('sale_price_cents', 'Sale price'),

@@ -17,7 +17,8 @@
         });
     };
     $canAccess = $enrolment?->isActive() || $course->access_mode === 'open';
-    $vatNote = setting('vat_note', 'Prices include 15% VAT.');
+    $vatNote = trim((string) setting('vat_note')); // empty: no note
+    $vatSuffix = \App\Support\Vat::priceSuffix(\App\Support\Vat::forCourse($course));
 @endphp
 <x-layout.app :seo="$course" active="programmes">
     <x-slot:head>
@@ -261,9 +262,9 @@
                                 <s class="text-[20px] text-acpm-muted font-normal">{{ money($course->price_cents) }}</s>
                             @endif
                         </p>
-                        @if(! $course->isFree() && $course->access_mode !== 'closed')
+                        @if(! $course->isFree() && $course->access_mode !== 'closed' && ($course->member_price_cents !== null || $vatSuffix || $vatNote !== ''))
                             <p class="m-0 text-acpm-muted text-[14px]">
-                                @if($course->member_price_cents !== null)ACPM members: <strong class="text-acpm-ink">{{ money($course->member_price_cents) }}</strong> · @endif{{ $vatNote }}
+                                {{ collect([$course->member_price_cents !== null ? 'ACPM members: '.money($course->member_price_cents) : null, $vatSuffix ? 'Prices '.$vatSuffix.', added at checkout.' : null, $vatNote ?: null])->filter()->implode(' · ') }}
                             </p>
                         @endif
                     </div>

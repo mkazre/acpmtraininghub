@@ -5,6 +5,7 @@ namespace App\Services\Commerce;
 use App\Models\AccessGrant;
 use App\Models\Cart;
 use App\Models\Company;
+use App\Models\Enrolment;
 use App\Models\Group;
 use App\Models\Order;
 use App\Models\Product;
@@ -13,11 +14,11 @@ use App\Models\TokenBatch;
 use App\Models\User;
 use App\Notifications\LmsNotification;
 use App\Services\AccessService;
+use App\Services\Bunny\LocalCopy;
 use App\Services\CompanyService;
 use App\Services\EnrolmentService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
-use App\Services\Bunny\LocalCopy;
 use Illuminate\Support\Facades\Storage;
 
 class OrderService
@@ -36,6 +37,8 @@ class OrderService
                 'subtotal_cents' => $totals['subtotal'],
                 'discount_cents' => $totals['discount'],
                 'vat_cents' => $totals['vat'],
+                'vat_rate' => $totals['vat_rate'],
+                'vat_added_cents' => $totals['vat_added'],
                 'total_cents' => $totals['total'],
                 'coupon_id' => $totals['coupon']?->id,
                 'gateway' => $gateway,
@@ -196,7 +199,7 @@ class OrderService
             }
             foreach ($order->items as $item) {
                 foreach ($item->product?->grantedCourses() ?? [] as $course) {
-                    \App\Models\Enrolment::where('user_id', $order->user_id)->where('course_id', $course->id)->where('order_id', $order->id)->delete();
+                    Enrolment::where('user_id', $order->user_id)->where('course_id', $course->id)->where('order_id', $order->id)->delete();
                 }
             }
         }

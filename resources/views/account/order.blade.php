@@ -28,7 +28,7 @@
             <div class="h-px bg-acpm-line"></div>
             <p class="m-0 flex justify-between"><span class="text-acpm-muted">Subtotal</span><span>{{ money($order->subtotal_cents) }}</span></p>
             @if($order->discount_cents)<p class="m-0 flex justify-between"><span class="text-acpm-muted">Discount</span><span>− {{ money($order->discount_cents) }}</span></p>@endif
-            <p class="m-0 flex justify-between"><span class="text-acpm-muted">VAT included (15%)</span><span>{{ money($order->vat_cents) }}</span></p>
+            @if($order->vatLabel())<p class="m-0 flex justify-between"><span class="text-acpm-muted">{{ $order->vatLabel() }}</span><span>{{ money($order->vat_cents) }}</span></p>@endif
             <p class="m-0 flex justify-between font-heading text-[22px] font-semibold"><span>Total</span><span>{{ money($order->total_cents) }}</span></p>
             @if($order->status === 'pending' && $order->gateway === 'eft')
                 <div class="alert alert-info !text-[14px]">{!! nl2br(e(setting('eft_instructions', 'Please use your order number as the payment reference. Bank details: [ACPM to supply].'))) !!}</div>

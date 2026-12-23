@@ -18,8 +18,8 @@ class Catalogue extends Component
     #[Url(except: '')]
     public string $q = '';
 
-    #[Url(except: 'newest')]
-    public string $sort = 'newest';
+    #[Url(except: 'order')]
+    public string $sort = 'order';
 
     #[Url(except: false)]
     public bool $free = false;
@@ -53,7 +53,7 @@ class Catalogue extends Component
     public function clear(): void
     {
         $this->reset(['category', 'q', 'free', 'paid', 'format']);
-        $this->sort = 'newest';
+        $this->sort = 'order';
         $this->resetPage();
     }
 
@@ -88,7 +88,8 @@ class Catalogue extends Component
             'cpd' => $query->orderByDesc('cpd_credits'),
             'price' => $query->orderByRaw('COALESCE(sale_price_cents, price_cents) asc'),
             'title' => $query->orderBy('title'),
-            default => $query->orderByDesc('is_featured')->orderByDesc('published_at')->orderByDesc('id'),
+            'newest' => $query->orderByDesc('published_at')->orderByDesc('id'),
+            default => $query->orderBy('sort')->orderByDesc('is_featured')->orderByDesc('published_at')->orderByDesc('id'), // the order set in the admin panel
         };
 
         return view('livewire.catalogue', [

@@ -13,6 +13,7 @@
                 </label>
                 <label class="flex items-center gap-2.5 bg-white border border-acpm-line-strong px-5 h-[52px] text-[15px] text-acpm-muted">Sort by
                     <select wire:model.live="sort" class="border-0 bg-transparent text-acpm-ink font-semibold outline-none cursor-pointer">
+                        <option value="order">Recommended</option>
                         <option value="newest">Newest</option>
                         <option value="cpd">CPD credits</option>
                         <option value="price">Price: low to high</option>

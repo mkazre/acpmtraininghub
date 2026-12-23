@@ -6,8 +6,9 @@
     if (! empty($attrs['format'])) $q->where('format', $attrs['format']);
     if (($attrs['price'] ?? null) === 'free') $q->where(fn ($w) => $w->whereIn('access_mode', ['open', 'free'])->orWhere('price_cents', 0));
     if (($attrs['price'] ?? null) === 'paid') $q->whereNotIn('access_mode', ['open', 'free'])->where('price_cents', '>', 0);
-    match ($attrs['sort'] ?? 'newest') {
-        'featured' => $q->orderByDesc('is_featured')->orderByDesc('published_at'),
+    match ($attrs['sort'] ?? 'order') {
+        'order' => $q->orderBy('sort')->orderByDesc('published_at'),
+        'featured' => $q->orderByDesc('is_featured')->orderBy('sort')->orderByDesc('published_at'),
         'cpd' => $q->orderByDesc('cpd_credits'),
         'price' => $q->orderBy('price_cents'),
         'title' => $q->orderBy('title'),

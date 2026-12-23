@@ -34,6 +34,7 @@
                     <s class="text-acpm-muted font-normal text-[14px] mr-1">{{ money($course->price_cents) }}</s>
                 @endif
                 {{ $course->price_label }}
+                @if(! $course->isFree() && ($vatSuffix = \App\Support\Vat::priceSuffix(\App\Support\Vat::forCourse($course))))<span class="text-acpm-muted font-normal text-[13px]">{{ $vatSuffix }}</span>@endif
             </span>
             <span class="text-[14px] font-semibold text-acpm-link group-hover:underline whitespace-nowrap">View programme →</span>
         </div>

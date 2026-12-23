@@ -235,7 +235,7 @@
     // ── Dynamic (server-rendered) components
     const traitDefs = {
         limit: { type: 'number', name: 'data-limit', label: 'How many', min: 1, max: 48 },
-        sort: { type: 'select', name: 'data-sort', label: 'Order', options: [{ id: 'newest', name: 'Newest' }, { id: 'featured', name: 'Featured first' }, { id: 'title', name: 'A–Z' }, { id: 'cpd', name: 'Most CPD credits' }, { id: 'price', name: 'Lowest price' }] },
+        sort: { type: 'select', name: 'data-sort', label: 'Order', options: [{ id: 'order', name: 'Our order (Courses list)' }, { id: 'newest', name: 'Newest' }, { id: 'featured', name: 'Featured first' }, { id: 'title', name: 'A–Z' }, { id: 'cpd', name: 'Most CPD credits' }, { id: 'price', name: 'Lowest price' }] },
         category: { type: 'select', name: 'data-category', label: 'Category', options: [{ id: '', name: 'All categories' }, ...Object.entries(cfg.categories).map(([id, name]) => ({ id, name }))] },
         format: { type: 'select', name: 'data-format', label: 'Format', options: [{ id: '', name: 'All formats' }, ...Object.entries(cfg.formats).map(([id, name]) => ({ id, name }))] },
         price: { type: 'select', name: 'data-price', label: 'Price', options: [{ id: '', name: 'Any' }, { id: 'free', name: 'Free only' }, { id: 'paid', name: 'Paid only' }] },

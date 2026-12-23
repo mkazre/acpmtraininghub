@@ -52,7 +52,7 @@
                         @if($totals['discount'])
                             <p class="m-0 flex justify-between text-acpm-success"><span>Coupon {{ $totals['coupon']->code }} <form method="POST" action="{{ route('cart.coupon.remove') }}" class="inline">@csrf @method('DELETE')<button class="text-[12px] underline text-acpm-muted ml-1">remove</button></form></span><span>− {{ money($totals['discount']) }}</span></p>
                         @endif
-                        <p class="m-0 flex justify-between"><span class="text-acpm-muted">VAT included (15%)</span><span>{{ money($totals['vat']) }}</span></p>
+                        @if($totals['vat_label'])<p class="m-0 flex justify-between"><span class="text-acpm-muted">{{ $totals['vat_label'] }}</span><span>{{ money($totals['vat']) }}</span></p>@endif
                     </div>
                     <div class="h-px bg-acpm-line"></div>
                     <p class="m-0 flex justify-between font-heading text-[26px] font-semibold"><span>Total</span><span>{{ money($totals['total']) }}</span></p>

@@ -13,11 +13,13 @@ use App\Filament\Support\Fields;
 use App\Models\Course;
 use App\Services\Bunny\VideoLibrary;
 use App\Support\Money;
+use App\Support\Vat;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\BulkActionGroup;
 use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ReplicateAction;
@@ -32,6 +34,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -91,7 +94,7 @@ class CourseResource extends Resource
                             Fields::status(),
                             Fields::publishedAt(),
                             Toggle::make('is_featured')->label('Feature on home page'),
-                            TextInput::make('sort')->numeric()->default(0)->helperText('Lower numbers show first.'),
+                            TextInput::make('sort')->label('Position')->numeric()->helperText('Lower numbers show first. Easier: drag the courses in the list with "Change the order".'),
                         ]),
                         Section::make('Details')->schema([
                             Select::make('category_id')->label('Category')->relationship('category', 'name')->searchable()->preload()->createOptionForm([TextInput::make('name')->required(), TextInput::make('slug')->required()]),
@@ -118,18 +121,24 @@ class CourseResource extends Resource
                     Select::make('access_mode')->options(Course::ACCESS_MODES)->required()->default('buy')->native(false)->live()
                         ->helperText('Open = anyone, even logged out. Free = login required. Closed = only via admin, groups or bundles.'),
                     TextInput::make('access_days')->label('Access expires after (days)')->numeric()->minValue(1)->helperText('Leave blank for lifetime access.'),
-                    Fields::money('price_cents', 'Price (incl. VAT)')->visible(fn (Get $get) => in_array($get('access_mode'), ['buy', 'recurring'])),
+                    Fields::money('price_cents', 'Price')->visible(fn (Get $get) => in_array($get('access_mode'), ['buy', 'recurring'])),
+                    Select::make('vat_mode')->label('VAT')->placeholder(fn () => 'Website setting: '.Vat::MODES[Vat::global()])
+                        ->options(Vat::MODES)->native(false)->visible(fn (Get $get) => in_array($get('access_mode'), ['buy', 'recurring']))
+                        ->helperText('Leave empty to follow Settings, Payments. A choice here wins for this programme.'),
                     Fields::money('member_price_cents', 'ACPM member price')->visible(fn (Get $get) => in_array($get('access_mode'), ['buy', 'recurring']))->helperText('Members see this price automatically.'),
                     Fields::money('sale_price_cents', 'Sale price')->visible(fn (Get $get) => in_array($get('access_mode'), ['buy', 'recurring'])),
                     Select::make('recurring_interval')->options(['month' => 'Monthly', 'year' => 'Yearly'])->visible(fn (Get $get) => $get('access_mode') === 'recurring'),
                     Select::make('prerequisites')->relationship('prerequisites', 'title', fn (Builder $query, $record) => $query->when($record, fn ($query) => $query->whereKeyNot($record->id)))
                         ->multiple()->preload()->searchable()->columnSpanFull()->helperText('Learners must complete these programmes first.'),
-                    Select::make('bundledCourses')->label('Programmes in this bundle')->relationship('bundledCourses', 'title')->multiple()->preload()->searchable()->columnSpanFull()
-                        ->visible(fn (Get $get) => $get('format') === 'bundle')->helperText('Buying the bundle enrols the learner into each programme.'),
+                    Select::make('bundledCourses')->label('Programmes in this bundle')->multiple()->preload()->searchable()->columnSpanFull()
+                        ->relationship('bundledCourses', 'title', fn (Builder $query, $record) => $query->where('format', '!=', 'bundle')->when($record, fn ($query) => $query->whereKeyNot($record->id)))
+                        // the order they are picked in is the order of the series
+                        ->saveRelationshipsUsing(fn (Course $record, $state) => $record->bundledCourses()->sync(collect($state)->values()->mapWithKeys(fn ($id, $i) => [$id => ['sort' => $i + 1]])->all()))
+                        ->visible(fn (Get $get) => $get('format') === 'bundle')->helperText('Shown in the order you pick them. Buying the bundle enrols the learner into each programme.'),
                 ]),
                 Tab::make('Progression')->icon(Heroicon::OutlinedArrowTrendingUp)->schema([
                     Toggle::make('linear_progression')->label('Linear progression')->helperText('Learners must complete each step in order. Turn off for free-form navigation.')->default(true),
-                    \Filament\Schemas\Components\Text::make('Drip-feed, video progression, timers and assignments are set per lesson in the Curriculum builder.'),
+                    Text::make('Drip-feed, video progression, timers and assignments are set per lesson in the Curriculum builder.'),
                 ]),
                 Tab::make('Certificate')->icon(Heroicon::OutlinedTrophy)->schema([
                     Toggle::make('certificate_enabled')->label('Issue a certificate on completion')->default(true)->live(),
@@ -181,6 +190,7 @@ class CourseResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with('category')->withCount(['enrolments', 'lessons']))
             ->defaultSort('sort')
             ->reorderable('sort')
+            ->reorderRecordsTriggerAction(fn (Action $action, bool $isReordering) => $action->button()->label($isReordering ? 'Done' : 'Change the order')->icon($isReordering ? Heroicon::OutlinedCheck : Heroicon::OutlinedArrowsUpDown))
             ->columns([
                 ImageColumn::make('featured_image')->label('')->disk('public')->imageWidth(72)->imageHeight(44),
                 TextColumn::make('title')->searchable()->sortable()->weight('semibold')->wrap()->width('30%')
@@ -190,7 +200,9 @@ class CourseResource extends Resource
                 TextColumn::make('cpd_credits')->label('CPD')->numeric(1)->sortable()->alignCenter(),
                 TextColumn::make('lessons_count')->label('Lessons')->alignCenter(),
                 TextColumn::make('enrolments_count')->label('Learners')->sortable()->alignCenter(),
-                TextColumn::make('status')->badge()->color(fn ($state) => match ($state) { 'published' => 'success', 'draft' => 'gray', default => 'warning' }),
+                TextColumn::make('status')->badge()->color(fn ($state) => match ($state) {
+                    'published' => 'success', 'draft' => 'gray', default => 'warning'
+                }),
                 ToggleColumn::make('is_featured')->label('Featured'),
                 TextColumn::make('updated_at')->since()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -217,7 +229,7 @@ class CourseResource extends Resource
                             return $data;
                         })
                         ->after(fn (Course $replica, Course $record) => static::cloneCurriculum($record, $replica)),
-                    \Filament\Actions\DeleteAction::make(),
+                    DeleteAction::make(),
                 ]),
             ])
             ->toolbarActions([
