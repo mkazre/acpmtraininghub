@@ -152,6 +152,38 @@ class CourseImportTest extends TestCase
         Http::assertSent(fn ($r) => str_contains($r->url(), '/videos/guid-1/resolutions/cleanup') && str_contains(urldecode($r->url()), '1080p'));
     }
 
+    public function test_a_course_with_several_lessons_is_published_only_when_every_video_is_in(): void
+    {
+        $this->connect();
+        $quiz = fn ($t) => ['title' => $t, 'pass_percent' => 70, 'questions' => [['type' => 'true_false', 'prompt' => 'Water is wet.', 'answers' => [['text' => 'True', 'correct' => true], ['text' => 'False', 'correct' => false]]]]];
+        app(CoursePack::class)->run($this->pack([
+            'lesson' => null, 'video_url' => null, 'quiz' => null,
+            'lessons' => [
+                ['title' => 'Part one', 'video_url' => self::PAGE, 'quiz' => $quiz('Quiz one')],
+                ['title' => 'Part two', 'video_url' => self::PAGE, 'quiz' => $quiz('Quiz two')],
+            ],
+        ]), false);
+        $course = Course::firstOrFail();
+        $lessons = $course->lessons()->orderBy('sort')->get();
+        $this->assertSame(['Part one', 'Part two'], $lessons->pluck('title')->all());
+        $this->assertSame([$lessons[0]->id, $lessons[1]->id], Quiz::orderBy('sort')->pluck('lesson_id')->all());
+        $this->assertSame(['Part one', 'Quiz one', 'Part two', 'Quiz two'], $course->steps()->pluck('title')->all()); // learners see each quiz after its lesson
+
+        $fetcher = app(VideoFetcher::class);
+        $fetcher->tick();
+        $this->assertSame(['99th Test Conversation: Part one', '99th Test Conversation: Part two'], array_column($this->fetches, 'title'));
+
+        $this->videos[0]['status'] = 4;
+        $fetcher->tick();
+        $this->assertNotNull($lessons[0]->fresh()->video_url);
+        $this->assertSame('draft', $course->fresh()->status); // part two is still being prepared
+
+        $this->videos[1]['status'] = 4;
+        $fetcher->tick();
+        $this->assertNotNull($lessons[1]->fresh()->video_url);
+        $this->assertSame('published', $course->fresh()->status);
+    }
+
     public function test_a_course_that_should_wait_stays_a_draft(): void
     {
         $this->connect();

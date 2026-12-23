@@ -59,7 +59,8 @@ class CoursePack
             return array_values($c['lessons']);
         }
 
-        return is_array($c['lesson'] ?? null) ? [['quiz' => $c['quiz'] ?? null, 'video_url' => $c['video_url'] ?? null] + $c['lesson']] : [];
+        // a single lesson's video keeps the course's name at Bunny, as before
+        return is_array($c['lesson'] ?? null) ? [['quiz' => $c['quiz'] ?? null, 'video_url' => $c['video_url'] ?? null, 'video_title' => $c['title'] ?? null] + $c['lesson']] : [];
     }
 
     private function validate(mixed $c, int $n): void
