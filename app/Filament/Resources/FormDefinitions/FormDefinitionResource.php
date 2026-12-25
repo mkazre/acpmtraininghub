@@ -9,8 +9,11 @@ use App\Filament\Resources\FormDefinitions\RelationManagers\SubmissionsRelationM
 use App\Filament\Support\Fields;
 use App\Models\FormDefinition;
 use App\Models\FormSubmission;
+use App\Support\FormEngine;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -18,6 +21,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -45,36 +49,137 @@ class FormDefinitionResource extends Resource
         return FormSubmission::whereNull('read_at')->count() ?: null;
     }
 
+    /** Field types an editor can add. Inside a repeating group, steps and groups are left out. */
+    private static function types(bool $nested): array
+    {
+        return array_filter([
+            'step' => $nested ? null : 'Step (starts a new page)',
+            'heading' => 'Section heading', 'paragraph' => 'Information text',
+            'text' => 'Text', 'email' => 'Email', 'tel' => 'Phone', 'number' => 'Number', 'date' => 'Date', 'url' => 'Website', 'textarea' => 'Paragraph answer',
+            'select' => 'Dropdown', 'radio' => 'Choose one (buttons)', 'checkboxes' => 'Choose several (tick boxes)', 'checkbox' => 'Single tick box / consent',
+            'company' => 'Company (from corporate accounts)',
+            'group' => $nested ? null : 'Repeating group (e.g. add another council)',
+            'password' => $nested ? null : 'Create password (only for visitors without an account)',
+        ]);
+    }
+
+    /** The settings of one field. Used for the form and, one level down, for the fields of a repeating group. */
+    private static function fieldSchema(bool $nested = false): array
+    {
+        $is = fn (array $types) => fn (Get $get) => in_array($get('type'), $types, true);
+        $input = ['text', 'email', 'tel', 'number', 'date', 'url', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox', 'company', 'group', 'password'];
+        $choices = ['select', 'radio', 'checkboxes'];
+
+        return [
+            Select::make('type')->options(self::types($nested))->default('text')->required()->live()->native(false),
+            TextInput::make('label')->label(fn (Get $get) => $get('type') === 'step' ? 'Step title' : 'Question / label')
+                ->required(fn (Get $get) => $get('type') !== 'paragraph')->live(onBlur: true)
+                ->afterStateUpdated(fn (Set $set, Get $get, ?string $state) => blank($get('name')) && in_array($get('type'), $input, true) ? $set('name', Str::limit(Str::snake(preg_replace('/[^A-Za-z0-9 ]/', '', (string) $state)), 40, '')) : null),
+            TextInput::make('name')->label('Field key')->rule('alpha_dash')->required($is($input))->visible($is($input))
+                ->helperText('Short name for this answer, used in "show only if" rules and exports.'),
+            Select::make('width')->options(['full' => 'Full width', 'half' => 'Half width'])->default('full')->visible($is(['text', 'email', 'tel', 'number', 'date', 'url', 'select', 'company'])),
+            Toggle::make('required')->inline(false)->visible($is($input)),
+            TextInput::make('placeholder')->visible($is(['text', 'email', 'tel', 'number', 'url', 'textarea', 'select', 'company'])),
+            TextInput::make('default')->label('Starts as')->helperText('Optional answer filled in already, e.g. South Africa.')->visible($is(['text', 'select', 'radio', 'number'])),
+            Textarea::make('description')->label('Step introduction')->rows(2)->columnSpanFull()->visible($is(['step'])),
+            Textarea::make('help')->label(fn (Get $get) => $get('type') === 'paragraph' ? 'Text' : 'Help text')->rows(fn (Get $get) => $get('type') === 'paragraph' ? 5 : 2)->columnSpanFull()
+                ->visible(fn (Get $get) => $get('type') !== 'step'),
+            Textarea::make('options')->label('Choices')->helperText('One choice per line.')->rows(4)->columnSpanFull()->visible($is($choices)),
+            Section::make('Choices that depend on another answer')->compact()->collapsed()->columnSpanFull()->visible($is($choices))->schema([
+                TextInput::make('options_from')->label('Depends on the answer to (field key)')->helperText('E.g. the council chosen. When that answer matches a list below, its choices are used instead.'),
+                Repeater::make('option_sets')->hiddenLabel()->schema([
+                    TextInput::make('when')->label('When the answer is')->required(),
+                    Textarea::make('options')->label('Choices (one per line)')->rows(3)->required(),
+                ])->columns(2)->defaultItems(0)->addActionLabel('Add a list of choices')->collapsible()
+                    ->itemLabel(fn (array $state) => $state['when'] ?? null),
+            ]),
+            TextInput::make('other_label')->label('Last choice')->default('My company is not listed')->visible($is(['company']))
+                ->helperText('Shown after the companies that have a corporate account.'),
+            Select::make('save_to')->label('Also save the answer on the account as')->options(FormEngine::SAVE_TO)->placeholder('Not saved on the account')
+                ->helperText('Fills in the learner\'s profile, the sign-up details and certificates. "Email address" creates the account for visitors.')->visible($is(['text', 'email', 'tel', 'select', 'radio', 'checkbox', 'company'])),
+            ...($nested ? [] : [
+                Repeater::make('fields')->label('Fields in each row')->schema(self::fieldSchema(true))->columns(3)->columnSpanFull()->visible($is(['group']))
+                    ->collapsible()->cloneable()->reorderable()->addActionLabel('Add field to the group')
+                    ->itemLabel(fn (array $state) => ($state['label'] ?? 'Field').(isset($state['type']) ? ' · '.$state['type'] : '')),
+                TextInput::make('row_label')->label('Name of one row')->placeholder('e.g. Council')->visible($is(['group'])),
+                TextInput::make('add_label')->label('Add button')->placeholder('e.g. Add another council')->visible($is(['group'])),
+                TextInput::make('min_rows')->label('Rows to start with')->numeric()->minValue(0)->default(1)->visible($is(['group'])),
+                TextInput::make('max_rows')->label('Most rows allowed')->numeric()->minValue(1)->default(5)->visible($is(['group'])),
+            ]),
+            Section::make('Show only if')->compact()->collapsed(fn (Get $get) => empty($get('show_if')))->columnSpanFull()->visible(fn (Get $get) => $get('type') !== 'step')->schema([
+                Repeater::make('show_if')->hiddenLabel()->schema(self::conditionSchema())->columns(3)->defaultItems(0)
+                    ->addActionLabel('Add a condition')->helperText('All conditions must match. Inside a group, the row\'s own answers are checked first.'),
+            ]),
+        ];
+    }
+
+    private static function conditionSchema(): array
+    {
+        return [
+            TextInput::make('field')->label('Field key')->required(),
+            Select::make('operator')->options(FormEngine::OPERATORS)->default('is')->required()->live()->native(false),
+            Textarea::make('value')->rows(1)->autosize()->visible(fn (Get $get) => ! in_array($get('operator'), ['filled', 'empty'], true)),
+        ];
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(3)->components([
-            Section::make('Fields')->columnSpan(2)->description('Drag to reorder. Embed with the “Form” block in the page builder.')->schema([
-                Repeater::make('fields')->hiddenLabel()->schema([
-                    TextInput::make('label')->required()->live(onBlur: true)
-                        ->afterStateUpdated(fn (Set $set, Get $get, ?string $state) => blank($get('name')) ? $set('name', Str::snake((string) $state)) : null),
-                    Select::make('type')->options([
-                        'text' => 'Text', 'email' => 'Email', 'tel' => 'Phone', 'number' => 'Number', 'date' => 'Date', 'url' => 'Website',
-                        'textarea' => 'Paragraph', 'select' => 'Dropdown', 'radio' => 'Radio buttons', 'checkbox' => 'Checkbox / consent', 'heading' => 'Section heading',
-                    ])->default('text')->required()->live(),
-                    TextInput::make('name')->label('Field key')->required()->rule('alpha_dash'),
-                    Select::make('width')->options(['full' => 'Full width', 'half' => 'Half width'])->default('full'),
-                    TextInput::make('placeholder'),
-                    Toggle::make('required')->inline(false),
-                    Textarea::make('options')->helperText('One option per line')->rows(3)->columnSpanFull()
-                        ->visible(fn (Get $get) => in_array($get('type'), ['select', 'radio'])),
-                ])->columns(3)->reorderable()->collapsible()->cloneable()
-                    ->itemLabel(fn (array $state) => ($state['label'] ?? 'Field').(isset($state['type']) ? ' · '.$state['type'] : ''))
-                    ->addActionLabel('Add field'),
+            Section::make('Fields')->columnSpan(2)->description('Drag to reorder. Add a "Step" to split the form into pages. Embed with the “Form” block in the page builder, or link to its own page.')->schema([
+                // One line per field; its settings open in a pop-up. Long forms stay quick to edit.
+                Repeater::make('fields')->hiddenLabel()->schema([Hidden::make('type'), Hidden::make('label'), Hidden::make('name')])
+                    ->reorderable()->cloneable()->collapsible(false)
+                    ->itemLabel(fn (array $state) => (($state['type'] ?? '') === 'step' ? '▶ STEP: ' : '').($state['label'] ?? 'Field')
+                        .(isset($state['type']) && $state['type'] !== 'step' ? ' · '.(self::types(false)[$state['type']] ?? $state['type']) : '')
+                        .(! empty($state['required']) ? ' · required' : '').(! empty($state['show_if']) ? ' · conditional' : ''))
+                    ->extraItemActions([
+                        Action::make('edit')->label('Edit')->icon(Heroicon::OutlinedPencilSquare)->modalHeading('Edit field')->modalWidth('4xl')
+                            ->schema(fn () => [Grid::make(3)->schema(self::fieldSchema())])
+                            ->fillForm(fn (array $arguments, Repeater $component) => $component->getRawState()[$arguments['item']] ?? [])
+                            ->action(function (array $data, array $arguments, Repeater $component): void {
+                                $state = $component->getRawState();
+                                $state[$arguments['item']] = $data;
+                                $component->state($state);
+                            }),
+                    ])
+                    ->addAction(fn (Action $action) => $action->label('Add field')->modalHeading('Add field')->modalWidth('4xl')
+                        ->schema(fn () => [Grid::make(3)->schema(self::fieldSchema())])
+                        ->action(function (array $data, Repeater $component): void {
+                            $state = $component->getRawState();
+                            $state[(string) Str::uuid()] = $data;
+                            $component->state($state);
+                        })),
             ]),
             Section::make('Settings')->columnSpan(1)->schema([
                 Fields::title('name', 'Form name'),
-                TextInput::make('slug')->required()->rule('alpha_dash'),
+                TextInput::make('slug')->required()->rule('alpha_dash')
+                    ->helperText(fn (?FormDefinition $record) => $record ? 'Its own page: '.route('forms.show', $record->slug) : null),
+                Textarea::make('settings.intro')->label('Introduction')->rows(3)->helperText('Shown at the top of the form\'s own page.'),
                 TagsInput::make('notify_emails')->label('Also email submissions to')->placeholder('Add email')->splitKeys([',', ';', ' '])->nestedRecursiveRules(['email'])
                     ->helperText('Extra addresses for this form only. The addresses under System, Notifications are always included.'),
                 TextInput::make('submit_label')->default('Submit'),
                 Textarea::make('success_message')->default('Thank you. We will be in touch shortly.')->rows(2),
+                Toggle::make('settings.remember')->label('Learners fill it in once')
+                    ->helperText('Answers are kept with the learner, filled in next time, and can be updated from their profile. Each update is kept with its date and time.'),
+                Select::make('settings.account')->label('Accounts')->options(['optional' => 'Anyone can send it', 'required' => 'Only signed-in learners, or visitors who create an account in the form'])->default('optional')->native(false)
+                    ->helperText('To let visitors create an account, add an Email field saved as "Email address" and a "Create password" field.'),
+                TextInput::make('settings.redirect_url')->label('Afterwards, go to')->placeholder('/my-learning')->helperText('Optional. When the form was opened for a programme, the learner goes on to pay for it instead.'),
                 Fields::active(),
             ]),
+            Section::make('What happens after sending')->columnSpanFull()->collapsible()
+                ->description('Rules that look at the answers. The first matching "go to" or "stop" wins; every matching "ask the company" runs.')->schema([
+                    Repeater::make('settings.rules')->hiddenLabel()->schema([
+                        ...self::conditionSchema(),
+                        Select::make('action')->label('Then')->options([
+                            'join_company' => 'Ask the chosen company to confirm this person',
+                            'redirect' => 'Go to a page instead of paying',
+                            'stop' => 'Do not go on to payment; show a message',
+                        ])->required()->live()->native(false),
+                        TextInput::make('company_field')->label('Company field key')->visible(fn (Get $get) => $get('action') === 'join_company')->required(fn (Get $get) => $get('action') === 'join_company'),
+                        TextInput::make('url')->label('Page address')->placeholder('/my-learning/company')->visible(fn (Get $get) => $get('action') === 'redirect')->required(fn (Get $get) => $get('action') === 'redirect'),
+                        Textarea::make('message')->rows(2)->visible(fn (Get $get) => $get('action') === 'stop')->required(fn (Get $get) => $get('action') === 'stop'),
+                    ])->columns(3)->defaultItems(0)->collapsible()->addActionLabel('Add a rule'),
+                ]),
         ]);
     }
 

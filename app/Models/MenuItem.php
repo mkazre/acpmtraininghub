@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 
 class MenuItem extends Model
 {
@@ -52,7 +53,7 @@ class MenuItem extends Model
             'page' => ($p = Page::find($this->target_id)) ? $p->url : '#',
             'course' => ($c = Course::find($this->target_id)) ? route('courses.show', $c) : '#',
             'category' => ($c = CourseCategory::find($this->target_id)) ? route('catalogue.category', $c) : '#',
-            'route' => \Illuminate\Support\Facades\Route::has($this->url) ? route($this->url) : '#',
+            'route' => Route::has($this->url) ? route($this->url) : '#',
             default => $this->url ?: '#',
         };
     }

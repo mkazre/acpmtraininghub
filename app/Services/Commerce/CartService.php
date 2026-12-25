@@ -4,8 +4,10 @@ namespace App\Services\Commerce;
 
 use App\Models\Cart;
 use App\Models\Coupon;
+use App\Models\Course;
 use App\Models\Product;
 use App\Support\Vat;
+use Illuminate\Support\Str;
 
 class CartService
 {
@@ -55,6 +57,19 @@ class CartService
         }
 
         return $cart->fresh(['items.product', 'coupon']);
+    }
+
+    /** Puts a programme in the cart at its current price. */
+    public function addCourse(Course $course): Cart
+    {
+        $product = Product::firstOrCreate(
+            ['course_id' => $course->id, 'type' => 'course'],
+            ['name' => $course->title, 'slug' => Str::slug($course->slug.'-programme'), 'price_cents' => $course->price_cents, 'member_price_cents' => $course->member_price_cents, 'sale_price_cents' => $course->sale_price_cents]
+        );
+        // keep product price in sync with the course
+        $product->update(['name' => $course->title, 'price_cents' => $course->price_cents, 'member_price_cents' => $course->member_price_cents, 'sale_price_cents' => $course->sale_price_cents]);
+
+        return $this->add($product);
     }
 
     public function updateQuantity(int $itemId, int $qty): void

@@ -8,7 +8,7 @@
                 @foreach($this->result as $row)
                     <tr style="border-top:1px solid #EEF1F5">
                         <td style="padding:6px 8px 6px 0;font-weight:600">{{ $row['title'] }}</td>
-                        <td style="padding:6px 8px">{{ $row['questions'] ?: 'No quiz' }}</td>
+                        <td style="padding:6px 8px">{{ ! empty($row['bundle']) ? 'Bundle of '.$row['bundle'] : ($row['questions'] ?: 'No quiz') }}</td>
                         <td style="padding:6px 8px">{{ $row['video'] ? 'Fetched by Bunny' : 'None' }}</td>
                         <td style="padding:6px 0 6px 8px">{{ $row['outcome'] }}</td>
                     </tr>

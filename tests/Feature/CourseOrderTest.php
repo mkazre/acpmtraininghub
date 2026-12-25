@@ -68,8 +68,14 @@ class CourseOrderTest extends TestCase
 
         $this->actingAs($this->admin());
         Livewire::test(EditCourse::class, ['record' => $series->id])->assertOk()
-            ->fillForm(['bundledCourses' => [$c->id, $a->id, $b->id]])->call('save')->assertHasNoFormErrors();
+            ->fillForm(['bundle_items' => [['course_id' => $c->id, 'label' => 'Topic C'], ['course_id' => $a->id, 'label' => null], ['course_id' => $b->id, 'label' => 'Topic B']]])->call('save')->assertHasNoFormErrors();
         $this->assertSame(['Charlie', 'Alpha', 'Bravo'], $series->fresh()->bundledCourses->pluck('title')->all());
+        $this->assertSame(['Topic C', null, 'Topic B'], $series->fresh()->bundledCourses->pluck('pivot.label')->all());
+
+        // a bundle cannot be published while one of its programmes is a draft
+        $a->update(['status' => 'draft']);
+        Livewire::test(EditCourse::class, ['record' => $series->id])->fillForm(['status' => 'published'])->call('save')->assertHasFormErrors(['status']);
+        $a->update(['status' => 'published']);
 
         $this->get(route('courses.show', $series))->assertOk()->assertSeeInOrder(['Programmes in this bundle', 'Charlie', 'Alpha', 'Bravo']);
     }

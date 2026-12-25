@@ -10,6 +10,15 @@ use Illuminate\Support\Facades\Mail;
 
 class FormController extends Controller
 {
+    /** A form on its own page, step by step. ?for= names the programme the learner goes on to afterwards. */
+    public function show(Request $request, FormDefinition $form)
+    {
+        abort_unless($form->is_active, 404);
+        $for = (string) $request->query('for', '');
+
+        return view('forms.show', ['form' => $form, 'for' => preg_match('/^[a-z0-9-]{1,190}$/', $for) ? $for : '']);
+    }
+
     public function submit(Request $request, FormDefinition $form)
     {
         abort_unless($form->is_active, 404);

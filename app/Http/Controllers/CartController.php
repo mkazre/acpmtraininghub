@@ -6,8 +6,8 @@ use App\Models\CartItem;
 use App\Models\Course;
 use App\Models\Product;
 use App\Services\Commerce\CartService;
+use App\Services\EnrolmentService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class CartController extends Controller
 {
@@ -32,16 +32,14 @@ class CartController extends Controller
     public function addCourse(Request $request, Course $course)
     {
         abort_unless($course->isPurchasable(), 404);
-        if ($request->user() && app(\App\Services\EnrolmentService::class)->enrolment($request->user(), $course)?->isActive() && ! $request->boolean('gift')) {
+        if ($request->user() && app(EnrolmentService::class)->enrolment($request->user(), $course)?->isActive() && ! $request->boolean('gift')) {
             return redirect()->route('courses.resume', $course)->with('info', 'You are already enrolled in this programme.');
         }
-        $product = Product::firstOrCreate(
-            ['course_id' => $course->id, 'type' => 'course'],
-            ['name' => $course->title, 'slug' => Str::slug($course->slug.'-programme'), 'price_cents' => $course->price_cents, 'member_price_cents' => $course->member_price_cents, 'sale_price_cents' => $course->sale_price_cents]
-        );
-        // keep product price in sync with the course
-        $product->update(['name' => $course->title, 'price_cents' => $course->price_cents, 'member_price_cents' => $course->member_price_cents, 'sale_price_cents' => $course->sale_price_cents]);
-        $this->cart->add($product);
+        // some programmes ask for a form first, such as the CPD registration form
+        if (! $request->boolean('gift') && $course->enrolForm?->neededFrom($request->user())) {
+            return redirect()->route('forms.show', ['form' => $course->enrolForm->slug, 'for' => $course->slug]);
+        }
+        $this->cart->addCourse($course);
 
         return redirect()->route($request->boolean('gift') ? 'cart' : 'checkout')->with('success', $request->boolean('gift') ? 'Added to cart. Set the number of seats or gift details below.' : null);
     }

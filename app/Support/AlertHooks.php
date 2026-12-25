@@ -330,9 +330,8 @@ class AlertHooks
     private static function marketing(): void
     {
         self::on(FormSubmission::class, 'created', function (FormSubmission $s) {
-            $labels = collect($s->form?->fields)->pluck('label', 'name');
-            $answers = collect($s->data)->filter(fn ($v) => filled($v))->map(fn ($v, $k) => ($labels[$k] ?? $k).': '.(is_array($v) ? implode(', ', $v) : $v));
-            $email = $s->data['email'] ?? null;
+            $answers = collect($s->form ? FormEngine::readable($s->form, (array) $s->data) : [])->filter(fn ($v) => $v !== '')->map(fn ($v, $k) => $k.': '.$v);
+            $email = $s->data['email'] ?? $s->user?->email;
             self::raise('form', 'Website form: '.$s->form?->name, $answers->values()->all(), url('/admin/form-definitions/'.$s->form_definition_id.'/edit'), [
                 'reply_to' => is_string($email) ? $email : null,
                 'except' => $s->form?->notify_emails ?: [], // they already get the form's own email

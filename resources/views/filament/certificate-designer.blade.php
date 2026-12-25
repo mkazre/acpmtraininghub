@@ -6,6 +6,7 @@
         'recipient_name' => '[Learner name]', 'course_title' => '[Programme title]', 'issued_date' => 'Completed '.now()->format('j F Y'), 'completed_date' => now()->format('j F Y'),
         'cpd_credits' => '3 CPD credits', 'number' => 'Certificate no. ACPM-'.now()->year.'-000123', 'verify_url' => 'Verify at '.url('/certificates/verify/…'),
         'facilitator' => '[Facilitator name]', 'member_no' => 'Member no. [0000]', 'id_number' => 'ID no. [0000000000000]', 'id_number_masked' => 'ID no. *********[0000]',
+        'council' => '[Professional council]', 'council_reg_no' => 'Registration no. [0000]', 'topics' => '1. [Topic one] · [code] · 3 CPD hours',
     ];
 @endphp
 <div

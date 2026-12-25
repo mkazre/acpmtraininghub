@@ -4,8 +4,8 @@
 <x-mail::table>
 | Field | Value |
 |:--|:--|
-@foreach($submission->data as $key => $value)
-| {{ ucfirst(str_replace('_', ' ', $key)) }} | {{ is_bool($value) ? ($value ? 'Yes' : 'No') : str_replace(["\r", "\n", '|'], [' ', ' ', '/'], (string) $value) }} |
+@foreach(\App\Support\FormEngine::readable($submission->form, (array) $submission->data) as $label => $value)
+| {{ str_replace('|', '/', $label) }} | {{ str_replace(["\r", "\n", '|'], [' ', ' ', '/'], $value) }} |
 @endforeach
 </x-mail::table>
 

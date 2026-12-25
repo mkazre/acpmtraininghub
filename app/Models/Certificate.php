@@ -9,7 +9,7 @@ class Certificate extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['issued_at' => 'datetime', 'revoked_at' => 'datetime', 'cpd_credits' => 'float'];
+    protected $casts = ['issued_at' => 'datetime', 'revoked_at' => 'datetime', 'cpd_credits' => 'float', 'details' => 'array'];
 
     public function getRouteKeyName(): string
     {

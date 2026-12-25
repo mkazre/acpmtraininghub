@@ -32,6 +32,8 @@ class EnrolmentService
             foreach ($course->bundledCourses as $child) {
                 $this->enrol($user, $child, 'bundle', array_intersect_key($extra, array_flip(['order_id', 'group_id', 'expires_at'])));
             }
+            // programmes finished before the bundle was taken up count too
+            app(CompletionService::class)->completeBundles($user, $course);
         }
 
         if ($isNew) {

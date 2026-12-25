@@ -75,6 +75,22 @@
         </form>
 
         <div class="flex-[1_1_320px] lg:max-w-[380px] flex flex-col gap-4">
+            @php
+                // forms learners fill in once, such as the CPD registration form
+                $myForms = \App\Models\FormDefinition::where('is_active', true)->whereHas('submissions', fn ($q) => $q->where('user_id', auth()->id()))->get()
+                    ->filter(fn ($f) => \App\Support\FormEngine::setting($f, 'remember'));
+            @endphp
+            @if($myForms->isNotEmpty())
+                <div class="card p-7 flex flex-col gap-3">
+                    <h2 class="h-app !text-[20px]">My registration details</h2>
+                    @foreach($myForms as $f)
+                        <div class="flex justify-between items-center gap-3 border-t border-acpm-line pt-3">
+                            <span class="text-[15px]">{{ $f->name }}<br><span class="text-acpm-muted text-[13px]">Updated {{ \App\Support\FormEngine::latest($f, auth()->user())?->created_at?->format('j M Y') }}</span></span>
+                            <a href="{{ route('forms.show', $f->slug) }}" class="btn btn-outline btn-sm">Update</a>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
             <form method="POST" action="{{ route('account.password') }}" class="card p-7 flex flex-col gap-4">
                 @csrf @method('PUT')
                 <h2 class="h-app !text-[20px]">Change password</h2>

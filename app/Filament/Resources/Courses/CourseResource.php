@@ -91,7 +91,15 @@ class CourseResource extends Resource
                     ]),
                     Grid::make(1)->columnSpan(1)->schema([
                         Section::make('Publish')->schema([
-                            Fields::status(),
+                            Fields::status()->rule(fn (Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                                // a bundle cannot be sold while one of its programmes cannot be opened
+                                if ($value === 'published' && $get('format') === 'bundle') {
+                                    $drafts = Course::whereIn('id', collect($get('bundle_items'))->pluck('course_id')->filter())->where('status', '!=', 'published')->pluck('title');
+                                    if ($drafts->isNotEmpty()) {
+                                        $fail('Publish its programmes first: '.$drafts->implode(', ').'.');
+                                    }
+                                }
+                            }),
                             Fields::publishedAt(),
                             Toggle::make('is_featured')->label('Feature on home page'),
                             TextInput::make('sort')->label('Position')->numeric()->helperText('Lower numbers show first. Easier: drag the courses in the list with "Change the order".'),
@@ -101,6 +109,7 @@ class CourseResource extends Resource
                             Select::make('format')->options(Course::FORMATS)->required()->default('online')->native(false)->live(),
                             Select::make('facilitator_id')->label('Facilitator')->relationship('facilitator', 'name')->searchable()->preload(),
                             TextInput::make('cpd_credits')->label('CPD credits')->numeric()->step('0.5')->minValue(0),
+                            TextInput::make('cpd_activity_code')->label('CPD activity code')->maxLength(120)->helperText('Shown on bundle certificates, e.g. CPDOD/ACPM/V/1/001.'),
                             TextInput::make('duration_label')->label('Duration label')->placeholder('e.g. 3 hours · 6 lessons'),
                         ]),
                         Section::make('Featured image or video')->schema([
@@ -128,13 +137,23 @@ class CourseResource extends Resource
                     Fields::money('member_price_cents', 'ACPM member price')->visible(fn (Get $get) => in_array($get('access_mode'), ['buy', 'recurring']))->helperText('Members see this price automatically.'),
                     Fields::money('sale_price_cents', 'Sale price')->visible(fn (Get $get) => in_array($get('access_mode'), ['buy', 'recurring'])),
                     Select::make('recurring_interval')->options(['month' => 'Monthly', 'year' => 'Yearly'])->visible(fn (Get $get) => $get('access_mode') === 'recurring'),
+                    Select::make('enrol_form_id')->label('Form to fill in first')->relationship('enrolForm', 'name', fn (Builder $query) => $query->where('is_active', true))->preload()->searchable()->placeholder('None')->columnSpanFull()
+                        ->helperText('Learners complete this form before they enrol or pay, e.g. the CPD registration form. Forms set to "fill in once" are asked for only the first time.'),
                     Select::make('prerequisites')->relationship('prerequisites', 'title', fn (Builder $query, $record) => $query->when($record, fn ($query) => $query->whereKeyNot($record->id)))
                         ->multiple()->preload()->searchable()->columnSpanFull()->helperText('Learners must complete these programmes first.'),
-                    Select::make('bundledCourses')->label('Programmes in this bundle')->multiple()->preload()->searchable()->columnSpanFull()
-                        ->relationship('bundledCourses', 'title', fn (Builder $query, $record) => $query->where('format', '!=', 'bundle')->when($record, fn ($query) => $query->whereKeyNot($record->id)))
-                        // the order they are picked in is the order of the series
-                        ->saveRelationshipsUsing(fn (Course $record, $state) => $record->bundledCourses()->sync(collect($state)->values()->mapWithKeys(fn ($id, $i) => [$id => ['sort' => $i + 1]])->all()))
-                        ->visible(fn (Get $get) => $get('format') === 'bundle')->helperText('Shown in the order you pick them. Buying the bundle enrols the learner into each programme.'),
+                    Repeater::make('bundle_items')->label('Programmes in this bundle')->columnSpanFull()->columns(2)->reorderable()->defaultItems(0)->addActionLabel('Add a programme')
+                        ->schema([
+                            Select::make('course_id')->label('Programme')->required()->searchable()->distinct()
+                                ->options(fn (?Course $record) => Course::where('format', '!=', 'bundle')->when($record, fn ($query) => $query->whereKeyNot($record->id))->orderBy('title')->get()
+                                    ->mapWithKeys(fn (Course $c) => [$c->id => $c->title.($c->status === 'published' ? '' : ' (draft)')])),
+                            TextInput::make('label')->label('Topic on the bundle certificate')->maxLength(300)->placeholder('Leave empty to use the programme\'s summary'),
+                        ])
+                        ->afterStateHydrated(fn (Repeater $component, ?Course $record) => $component->state($record ? $record->bundledCourses->map(fn ($c) => ['course_id' => $c->id, 'label' => $c->pivot->label])->all() : []))
+                        ->dehydrated(false)
+                        // the order here is the order of the series and of the certificate
+                        ->saveRelationshipsUsing(fn (Course $record, $state) => $record->bundledCourses()->sync(collect($state)->values()->filter(fn ($r) => ! empty($r['course_id']))
+                            ->mapWithKeys(fn ($r, $i) => [(int) $r['course_id'] => ['sort' => $i + 1, 'label' => filled($r['label'] ?? null) ? $r['label'] : null]])->all()))
+                        ->visible(fn (Get $get) => $get('format') === 'bundle')->helperText('Buying the bundle enrols the learner into each programme. When all are completed, the bundle certificate lists their topics.'),
                 ]),
                 Tab::make('Progression')->icon(Heroicon::OutlinedArrowTrendingUp)->schema([
                     Toggle::make('linear_progression')->label('Linear progression')->helperText('Learners must complete each step in order. Turn off for free-form navigation.')->default(true),

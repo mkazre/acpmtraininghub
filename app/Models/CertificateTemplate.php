@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CertificateTemplate extends Model
 {
@@ -21,6 +22,9 @@ class CertificateTemplate extends Model
         'verify_url' => 'Verify link',
         'facilitator' => 'Facilitator name',
         'member_no' => 'Member number',
+        'council' => 'Professional council',
+        'council_reg_no' => 'Council registration number',
+        'topics' => 'Topics of a bundle (one per line)',
         'id_number' => 'ID number (full)',
         'id_number_masked' => 'ID number (last 4 digits)',
         'static_text' => 'Static text',
@@ -42,7 +46,7 @@ class CertificateTemplate extends Model
         ];
     }
 
-    public function courses(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function courses(): HasMany
     {
         return $this->hasMany(Course::class);
     }

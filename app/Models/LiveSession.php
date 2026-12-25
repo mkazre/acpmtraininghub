@@ -26,7 +26,7 @@ class LiveSession extends Model
     {
         $fmt = fn ($d) => $d->clone()->utc()->format('Ymd\THis\Z');
         $end = $this->ends_at ?? $this->starts_at->clone()->addHours(3);
-        $esc = fn ($s) => addcslashes((string) $s, ",;\\");
+        $esc = fn ($s) => addcslashes((string) $s, ',;\\');
         $lines = [
             'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ACPM Training Hub//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
             'BEGIN:VEVENT',

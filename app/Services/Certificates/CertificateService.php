@@ -4,6 +4,7 @@ namespace App\Services\Certificates;
 
 use App\Models\Certificate;
 use App\Models\CertificateTemplate;
+use App\Models\Course;
 use App\Models\Enrolment;
 use App\Notifications\LmsNotification;
 use App\Support\IdNumber;
@@ -32,6 +33,7 @@ class CertificateService
                 'cpd_credits' => $course->cpd_credits,
                 'issued_at' => $enrolment->completed_at ?? now(),
                 'certificate_template_id' => $course->certificate_template_id ?? CertificateTemplate::where('is_default', true)->value('id'),
+                'details' => $course->format === 'bundle' ? ['topics' => $this->topics($course)] : null,
             ]);
             $certificate->save();
         }
@@ -58,6 +60,14 @@ class CertificateService
         }
 
         return $certificate;
+    }
+
+    /** What a bundle certificate lists: each programme's topic, CPD activity code and hours, in the bundle's order. */
+    public function topics(Course $bundle): array
+    {
+        return $bundle->bundledCourses()->get()->map(fn ($c) => [
+            'title' => $c->title, 'topic' => $c->pivot->label ?: ($c->summary ?: $c->title), 'code' => $c->cpd_activity_code, 'cpd' => (float) $c->cpd_credits,
+        ])->values()->all();
     }
 
     public function nextNumber(): string
@@ -97,6 +107,9 @@ class CertificateService
             'verify_url' => 'Verify at '.$verifyUrl,
             'facilitator' => $certificate->course?->facilitator?->name,
             'member_no' => $certificate->user?->member_no ? 'Member no. '.$certificate->user->member_no : '',
+            'council' => (string) $certificate->user?->council,
+            'council_reg_no' => $certificate->user?->council_reg_no ? 'Registration no. '.$certificate->user->council_reg_no : '',
+            'topics' => collect($certificate->details['topics'] ?? [])->map(fn ($t, $i) => ($i + 1).'. '.implode(' · ', array_filter([$t['topic'] ?? null, $t['code'] ?? null, isset($t['cpd']) && $t['cpd'] > 0 ? rtrim(rtrim(number_format((float) $t['cpd'], 2), '0'), '.').' CPD hours' : null])))->implode("\n"),
         ];
 
         // Read only when the design asks for it

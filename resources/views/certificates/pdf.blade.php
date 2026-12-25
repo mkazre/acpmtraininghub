@@ -36,7 +36,7 @@
             <img class="f" src="{{ $qr }}" style="left: {{ $x - $size / 2 }}pt; top: {{ $top - $size / 2 }}pt; width: {{ $size }}pt; height: {{ $size }}pt;">
         @else
             @php $text = ($f['key'] ?? '') === 'static_text' ? ($f['text'] ?? '') : ($values[$f['key']] ?? ''); @endphp
-            <div class="f" style="left: {{ $left }}pt; top: {{ $top }}pt; width: {{ $w }}pt; text-align: {{ $f['align'] ?? 'center' }}; font-size: {{ $f['font_size'] ?? 14 }}pt; font-weight: {{ ($f['font_weight'] ?? '400') >= 600 ? 'bold' : 'normal' }}; color: {{ $f['color'] ?? '#12263F' }}; letter-spacing: {{ ($f['key'] ?? '') === 'static_text' && ($f['font_size'] ?? 14) <= 16 ? '1.5pt' : '0' }};">{{ $text }}</div>
+            <div class="f" style="left: {{ $left }}pt; top: {{ $top }}pt; width: {{ $w }}pt; text-align: {{ $f['align'] ?? 'center' }}; font-size: {{ $f['font_size'] ?? 14 }}pt; font-weight: {{ ($f['font_weight'] ?? '400') >= 600 ? 'bold' : 'normal' }}; color: {{ $f['color'] ?? '#12263F' }}; letter-spacing: {{ ($f['key'] ?? '') === 'static_text' && ($f['font_size'] ?? 14) <= 16 ? '1.5pt' : '0' }};@if(($f['key'] ?? '') === 'topics') white-space: pre-line; line-height: 1.45;@endif">{{ $text }}</div>
         @endif
     @endforeach
 </div>

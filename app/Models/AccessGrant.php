@@ -63,6 +63,8 @@ class AccessGrant extends Model
         }
         $n = $this->quantity.' '.($this->quantity === 1 ? 'programme' : 'programmes');
 
-        return match ($this->scope) { 'category' => 'Any '.$n.' in '.$this->coverage_label, 'courses' => 'Any '.$n.' from '.$this->coverage_label, default => 'Any '.$n };
+        return match ($this->scope) {
+            'category' => 'Any '.$n.' in '.$this->coverage_label, 'courses' => 'Any '.$n.' from '.$this->coverage_label, default => 'Any '.$n
+        };
     }
 }

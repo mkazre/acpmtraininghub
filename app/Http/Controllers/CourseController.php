@@ -59,6 +59,9 @@ class CourseController extends Controller
         if ($missing = $this->enrolments->missingPrerequisites($user, $course)->first()) {
             return back()->with('error', 'Complete “'.$missing->title.'” before enrolling in this programme.');
         }
+        if ($course->enrolForm?->neededFrom($user)) {
+            return redirect()->route('forms.show', ['form' => $course->enrolForm->slug, 'for' => $course->slug]);
+        }
         if ($course->isPurchasable()) {
             return redirect()->route('cart.add-course', $course);
         }

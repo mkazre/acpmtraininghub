@@ -136,9 +136,21 @@ class Course extends Model
         return $this->belongsToMany(Course::class, 'course_prerequisites', 'course_id', 'prerequisite_id');
     }
 
+    /** Bundles this programme is part of. */
+    public function bundles(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'bundle_course', 'course_id', 'bundle_id')->withPivot('sort', 'label');
+    }
+
+    /** A form learners fill in before they enrol or pay. */
+    public function enrolForm(): BelongsTo
+    {
+        return $this->belongsTo(FormDefinition::class, 'enrol_form_id');
+    }
+
     public function bundledCourses(): BelongsToMany
     {
-        return $this->belongsToMany(Course::class, 'bundle_course', 'bundle_id', 'course_id')->withPivot('sort')->orderByPivot('sort');
+        return $this->belongsToMany(Course::class, 'bundle_course', 'bundle_id', 'course_id')->withPivot('sort', 'label')->orderByPivot('sort');
     }
 
     public function enrolments(): HasMany

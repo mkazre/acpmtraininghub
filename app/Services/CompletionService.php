@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\IssueCertificate;
+use App\Models\Course;
 use App\Models\CpdEntry;
 use App\Models\Enrolment;
 use App\Models\LiveSession;
@@ -23,7 +24,8 @@ class CompletionService
         $course = $enrolment->course;
         $user = $enrolment->user;
 
-        if ($course->cpd_credits > 0) {
+        // a bundle's CPD hours are already on record through its programmes
+        if ($course->cpd_credits > 0 && $course->format !== 'bundle') {
             CpdEntry::firstOrCreate(
                 ['user_id' => $user->id, 'course_id' => $course->id, 'source' => 'course'],
                 [
@@ -48,6 +50,25 @@ class CompletionService
 
         if ($course->certificate_enabled) {
             IssueCertificate::dispatch($enrolment->id);
+        }
+
+        $this->completeBundles($user, $course);
+    }
+
+    /** Completes the bundles this learner took up once every programme in them is completed. */
+    public function completeBundles(User $user, Course $course): void
+    {
+        $bundles = $course->format === 'bundle' ? collect([$course]) : $course->bundles()->where('format', 'bundle')->get();
+        foreach ($bundles as $bundle) {
+            $enrolment = Enrolment::where('user_id', $user->id)->where('course_id', $bundle->id)->whereNull('completed_at')->first();
+            $children = $bundle->bundledCourses()->pluck('courses.id');
+            if (! $enrolment || $children->isEmpty()) {
+                continue;
+            }
+            $done = Enrolment::where('user_id', $user->id)->whereIn('course_id', $children)->whereNotNull('completed_at')->count();
+            if ($done === $children->count()) {
+                $this->complete($enrolment);
+            }
         }
     }
 

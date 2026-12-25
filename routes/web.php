@@ -4,7 +4,6 @@ use App\Http\Controllers\AccessController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\BuilderController;
 use App\Http\Controllers\Admin\MaterialPagesController;
-use App\Http\Controllers\StoredFileController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\CartController;
@@ -22,6 +21,7 @@ use App\Http\Controllers\MiscController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\StoredFileController;
 use Illuminate\Support\Facades\Route;
 
 // ── Public ─────────────────────────────────────────────
@@ -41,6 +41,7 @@ Route::get('/search.json', [SearchController::class, 'json'])->middleware('throt
 Route::get('/verify', [CertificateController::class, 'lookup'])->name('certificates.lookup');
 Route::get('/verify/{number}', [CertificateController::class, 'verify'])->name('certificates.verify');
 
+Route::get('/forms/{form:slug}', [FormController::class, 'show'])->name('forms.show');
 Route::post('/forms/{form:slug}', [FormController::class, 'submit'])->middleware('throttle:10,1,post-forms:')->name('forms.submit');
 
 Route::get('/events', [GlueUpController::class, 'events'])->name('events.index');

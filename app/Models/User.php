@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Permission\Traits\HasRoles;
@@ -195,7 +196,7 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
     public function icalToken(): string
     {
         if (! $this->ical_token) {
-            $this->forceFill(['ical_token' => \Illuminate\Support\Str::random(48)])->saveQuietly();
+            $this->forceFill(['ical_token' => Str::random(48)])->saveQuietly();
         }
 
         return $this->ical_token;

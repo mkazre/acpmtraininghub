@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\CertificateTemplate;
 use App\Models\Course;
 use App\Models\CourseCategory;
+use App\Models\FormDefinition;
 use App\Models\Lesson;
 use App\Models\Question;
 use App\Models\Quiz;
@@ -29,14 +31,16 @@ class CoursePack
             throw new InvalidArgumentException('This is not a course file from your developer.');
         }
         $rows = [];
+        $slugs = collect($pack['courses'])->pluck('slug')->filter()->all();
         foreach ($pack['courses'] as $i => $c) {
-            $this->validate($c, $i + 1);
+            $this->validate($c, $i + 1, $slugs);
             $exists = Course::withTrashed()->where('slug', $c['slug'])->exists();
             $rows[] = [
                 'title' => $c['title'],
                 'outcome' => $exists ? 'Already there, left as it is' : ($try ? 'Will be added' : 'Added'),
                 'questions' => collect($this->chapters($c))->sum(fn ($l) => count($l['quiz']['questions'] ?? [])),
                 'video' => collect($this->chapters($c))->contains(fn ($l) => ! empty($l['video_url'])),
+                'bundle' => count($c['bundled'] ?? []),
             ];
         }
         if (! $try) {
@@ -63,11 +67,20 @@ class CoursePack
         return is_array($c['lesson'] ?? null) ? [['quiz' => $c['quiz'] ?? null, 'video_url' => $c['video_url'] ?? null, 'video_title' => $c['title'] ?? null] + $c['lesson']] : [];
     }
 
-    private function validate(mixed $c, int $n): void
+    private function validate(mixed $c, int $n, array $slugs = []): void
     {
         $bad = fn (string $why) => throw new InvalidArgumentException("Course $n in the file: $why");
-        if (! is_array($c) || empty($c['title']) || empty($c['slug']) || ! $this->chapters($c)) {
+        $bundle = is_array($c) && ($c['format'] ?? null) === 'bundle';
+        if (! is_array($c) || empty($c['title']) || empty($c['slug']) || (! $bundle && ! $this->chapters($c))) {
             $bad('the title, address or lesson is missing.');
+        }
+        if ($bundle) {
+            foreach ((array) ($c['bundled'] ?? []) as $item) {
+                $slug = (string) ($item['slug'] ?? '');
+                if (! in_array($slug, $slugs, true) && ! Course::where('slug', $slug)->exists()) {
+                    $bad('"'.$c['title'].'" needs the programme "'.$slug.'", which is not on the website. Import its course file first.');
+                }
+            }
         }
         foreach ($this->chapters($c) as $lesson) {
             if (empty($lesson['title'])) {
@@ -92,7 +105,15 @@ class CoursePack
             'category_id' => $category->id, 'format' => $c['format'] ?? 'conversation', 'cpd_credits' => $c['cpd_credits'] ?? 0,
             'access_mode' => $c['access_mode'] ?? 'buy', 'price_cents' => (int) ($c['price_cents'] ?? 0),
             'linear_progression' => true, 'certificate_enabled' => true, 'status' => 'draft',
+            'cpd_activity_code' => $c['cpd_activity_code'] ?? null,
+            'certificate_template_id' => empty($c['certificate']) ? null : CertificateTemplate::where('name', $c['certificate'])->value('id'),
+            'enrol_form_id' => empty($c['enrol_form']) ? null : FormDefinition::where('slug', $c['enrol_form'])->value('id'),
         ]);
+        foreach (array_values((array) ($c['bundled'] ?? [])) as $i => $item) {
+            if ($child = Course::where('slug', $item['slug'] ?? '')->first()) {
+                $course->bundledCourses()->attach($child->id, ['sort' => $i + 1, 'label' => $item['label'] ?? null]);
+            }
+        }
         foreach ($this->chapters($c) as $n => $l) {
             $lesson = Lesson::create([
                 'course_id' => $course->id, 'title' => $l['title'], 'slug' => Str::slug($l['title']),

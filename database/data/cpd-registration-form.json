@@ -1,0 +1,475 @@
+{
+ "name": "CPD registration (individuals)",
+ "slug": "cpd-registration",
+ "submit_label": "Submit and continue",
+ "success_message": "Thank you, your registration details are saved. You can pay for the programme now.",
+ "notify_emails": [],
+ "is_active": true,
+ "settings": {
+  "intro": "Build your knowledge. Advance your professional practice.\nRegister your learner profile once to access CPD activities, masterclasses, short courses, industry conversations, professional development programmes and learning bundles on the ACPM Training Hub. This form is for everyone, whatever your profession, professional affiliation or registration status.",
+  "remember": true,
+  "account": "required",
+  "rules": [
+   {
+    "field": "take_up",
+    "operator": "is",
+    "value": "Through my company's ACPM corporate account – my company is paying",
+    "action": "join_company",
+    "company_field": "company_name"
+   },
+   {
+    "field": "take_up",
+    "operator": "is",
+    "value": "Through my company's ACPM corporate account – my company is paying",
+    "action": "stop",
+    "message": "Thank you. We have asked your company to confirm that you work there. Once your company assigns this activity to you, it appears under My learning. You can also pay for it yourself from this page."
+   },
+   {
+    "field": "take_up",
+    "operator": "is",
+    "value": "On behalf of my company – to enrol colleagues",
+    "action": "redirect",
+    "url": "/my-learning/company"
+   }
+  ]
+ },
+ "fields": [
+  {
+   "type": "step",
+   "label": "About you",
+   "description": "Your personal and employment details. You complete this form once; afterwards you can update it from your profile."
+  },
+  {
+   "type": "select",
+   "label": "Title",
+   "name": "title",
+   "options": "Mr\nMrs\nMs\nMiss\nDr\nProf\nOther",
+   "required": true,
+   "width": "half"
+  },
+  {
+   "type": "text",
+   "label": "Preferred name",
+   "name": "preferred_name",
+   "width": "half",
+   "help": "Optional"
+  },
+  {
+   "type": "text",
+   "label": "Full names",
+   "name": "first_name",
+   "required": true,
+   "width": "half",
+   "save_to": "first_name"
+  },
+  {
+   "type": "text",
+   "label": "Surname",
+   "name": "last_name",
+   "required": true,
+   "width": "half",
+   "save_to": "last_name"
+  },
+  {
+   "type": "email",
+   "label": "Email address",
+   "name": "email",
+   "required": true,
+   "width": "half",
+   "save_to": "email",
+   "help": "Your account and certificates use this address."
+  },
+  {
+   "type": "tel",
+   "label": "Mobile number",
+   "name": "mobile",
+   "required": true,
+   "width": "half",
+   "save_to": "phone"
+  },
+  {
+   "type": "select",
+   "label": "Country",
+   "name": "country",
+   "options": "South Africa\nAfghanistan\nAlbania\nAlgeria\nAndorra\nAngola\nAntigua and Barbuda\nArgentina\nArmenia\nAustralia\nAustria\nAzerbaijan\nBahamas\nBahrain\nBangladesh\nBarbados\nBelarus\nBelgium\nBelize\nBenin\nBhutan\nBolivia\nBosnia and Herzegovina\nBotswana\nBrazil\nBrunei\nBulgaria\nBurkina Faso\nBurundi\nCabo Verde\nCambodia\nCameroon\nCanada\nCentral African Republic\nChad\nChile\nChina\nColombia\nComoros\nCongo\nCosta Rica\nCôte d'Ivoire\nCroatia\nCuba\nCyprus\nCzechia\nDemocratic Republic of the Congo\nDenmark\nDjibouti\nDominica\nDominican Republic\nEcuador\nEgypt\nEl Salvador\nEquatorial Guinea\nEritrea\nEstonia\nEswatini\nEthiopia\nFiji\nFinland\nFrance\nGabon\nGambia\nGeorgia\nGermany\nGhana\nGreece\nGrenada\nGuatemala\nGuinea\nGuinea-Bissau\nGuyana\nHaiti\nHonduras\nHungary\nIceland\nIndia\nIndonesia\nIran\nIraq\nIreland\nIsrael\nItaly\nJamaica\nJapan\nJordan\nKazakhstan\nKenya\nKiribati\nKuwait\nKyrgyzstan\nLaos\nLatvia\nLebanon\nLesotho\nLiberia\nLibya\nLiechtenstein\nLithuania\nLuxembourg\nMadagascar\nMalawi\nMalaysia\nMaldives\nMali\nMalta\nMarshall Islands\nMauritania\nMauritius\nMexico\nMicronesia\nMoldova\nMonaco\nMongolia\nMontenegro\nMorocco\nMozambique\nMyanmar\nNamibia\nNauru\nNepal\nNetherlands\nNew Zealand\nNicaragua\nNiger\nNigeria\nNorth Korea\nNorth Macedonia\nNorway\nOman\nPakistan\nPalau\nPalestine\nPanama\nPapua New Guinea\nParaguay\nPeru\nPhilippines\nPoland\nPortugal\nQatar\nRomania\nRussia\nRwanda\nSaint Kitts and Nevis\nSaint Lucia\nSaint Vincent and the Grenadines\nSamoa\nSan Marino\nSão Tomé and Príncipe\nSaudi Arabia\nSenegal\nSerbia\nSeychelles\nSierra Leone\nSingapore\nSlovakia\nSlovenia\nSolomon Islands\nSomalia\nSouth Korea\nSouth Sudan\nSpain\nSri Lanka\nSudan\nSuriname\nSweden\nSwitzerland\nSyria\nTaiwan\nTajikistan\nTanzania\nThailand\nTimor-Leste\nTogo\nTonga\nTrinidad and Tobago\nTunisia\nTürkiye\nTurkmenistan\nTuvalu\nUganda\nUkraine\nUnited Arab Emirates\nUnited Kingdom\nUnited States\nUruguay\nUzbekistan\nVanuatu\nVatican City\nVenezuela\nVietnam\nYemen\nZambia\nZimbabwe",
+   "default": "South Africa",
+   "required": true,
+   "width": "half"
+  },
+  {
+   "type": "select",
+   "label": "Province",
+   "name": "province",
+   "options": "Eastern Cape\nFree State\nGauteng\nKwaZulu-Natal\nLimpopo\nMpumalanga\nNorth West\nNorthern Cape\nWestern Cape",
+   "required": true,
+   "width": "half",
+   "show_if": [
+    {
+     "field": "country",
+     "operator": "is",
+     "value": "South Africa"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "label": "Employer / Organisation name",
+   "name": "employer",
+   "required": true,
+   "width": "half",
+   "save_to": "company"
+  },
+  {
+   "type": "text",
+   "label": "Current job title / Designation",
+   "name": "job_title",
+   "required": true,
+   "width": "half"
+  },
+  {
+   "type": "select",
+   "label": "Employment status",
+   "name": "employment_status",
+   "options": "Employed – Public Sector\nEmployed – Private Sector\nSelf-employed / Independent Consultant\nBusiness Owner\nAcademic / Researcher\nStudent\nUnemployed\nRetired\nOther",
+   "required": true,
+   "width": "half"
+  },
+  {
+   "type": "step",
+   "label": "How you are taking this up",
+   "description": "Tell us whether you are paying for yourself or taking this up through your company."
+  },
+  {
+   "type": "radio",
+   "label": "How are you taking up this CPD activity?",
+   "name": "take_up",
+   "options": "As an individual – I am paying for myself\nThrough my company's ACPM corporate account – my company is paying\nOn behalf of my company – to enrol colleagues",
+   "required": true
+  },
+  {
+   "type": "company",
+   "label": "Your company",
+   "name": "company_name",
+   "required": true,
+   "other_label": "My company is not listed",
+   "show_if": [
+    {
+     "field": "take_up",
+     "operator": "any_of",
+     "value": "Through my company's ACPM corporate account – my company is paying\nOn behalf of my company – to enrol colleagues"
+    }
+   ],
+   "help": "Companies with an ACPM corporate account are listed."
+  },
+  {
+   "type": "text",
+   "label": "Company name",
+   "name": "company_other",
+   "required": true,
+   "show_if": [
+    {
+     "field": "company_name",
+     "operator": "is",
+     "value": "My company is not listed"
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "label": "What happens next",
+   "help": "We will ask your company to confirm that you work there. Once your company assigns this activity to you, it appears under My learning and you do not pay for it yourself. If your company is not listed, ask its contact person to open a corporate account first.",
+   "show_if": [
+    {
+     "field": "take_up",
+     "operator": "is",
+     "value": "Through my company's ACPM corporate account – my company is paying"
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "label": "What happens next",
+   "help": "After this form you go to your company page. There you can open a corporate account for your company, add your colleagues and buy seats or tokens for them. Each colleague then creates their own account and completes this form once.",
+   "show_if": [
+    {
+     "field": "take_up",
+     "operator": "is",
+     "value": "On behalf of my company – to enrol colleagues"
+    }
+   ]
+  },
+  {
+   "type": "step",
+   "label": "Professional association membership",
+   "description": "Membership of ACPM and other voluntary or professional associations (VAs). Many practitioners belong to more than one."
+  },
+  {
+   "type": "select",
+   "label": "Are you currently a member of ACPM?",
+   "name": "acpm_member",
+   "options": "Yes\nNo",
+   "required": true
+  },
+  {
+   "type": "text",
+   "label": "ACPM membership number",
+   "name": "acpm_member_no",
+   "required": true,
+   "placeholder": "Enter membership number",
+   "save_to": "member_no",
+   "show_if": [
+    {
+     "field": "acpm_member",
+     "operator": "is",
+     "value": "Yes"
+    }
+   ]
+  },
+  {
+   "type": "select",
+   "label": "Are you a member of another professional association (VA)?",
+   "name": "other_va",
+   "options": "Yes\nNo – Not applicable",
+   "required": true
+  },
+  {
+   "type": "group",
+   "label": "Other professional associations",
+   "name": "associations",
+   "required": true,
+   "show_if": [
+    {
+     "field": "other_va",
+     "operator": "is",
+     "value": "Yes"
+    }
+   ],
+   "row_label": "Association",
+   "add_label": "Add another association",
+   "min_rows": 1,
+   "max_rows": 10,
+   "fields": [
+    {
+     "type": "text",
+     "label": "Association name",
+     "name": "name",
+     "required": true,
+     "width": "half"
+    },
+    {
+     "type": "text",
+     "label": "Membership number",
+     "name": "number",
+     "width": "half"
+    }
+   ]
+  },
+  {
+   "type": "step",
+   "label": "Professional council registration",
+   "description": "Statutory registration with a professional council is separate from association membership. Add every council you are registered with."
+  },
+  {
+   "type": "select",
+   "label": "Are you registered with the SACPCMP?",
+   "name": "sacpcmp",
+   "options": "Yes\nNo",
+   "required": true,
+   "help": "South African Council for the Project and Construction Management Professions"
+  },
+  {
+   "type": "text",
+   "label": "SACPCMP registration number",
+   "name": "sacpcmp_no",
+   "required": true,
+   "placeholder": "Enter registration number",
+   "width": "half",
+   "save_to": "council_reg_no",
+   "show_if": [
+    {
+     "field": "sacpcmp",
+     "operator": "is",
+     "value": "Yes"
+    }
+   ]
+  },
+  {
+   "type": "select",
+   "label": "Registration category",
+   "name": "sacpcmp_category",
+   "required": true,
+   "options": "Professional Construction Project Manager (PrCPM)\nProfessional Construction Manager (PrCM)\nCandidate Construction Project Manager\nCandidate Construction Manager\nProfessional Construction Health and Safety Agent (PrCHSA)\nCandidate Construction Health and Safety Agent\nConstruction Health and Safety Manager (CHSM)\nConstruction Health and Safety Officer (CHSO)\nOther",
+   "width": "half",
+   "show_if": [
+    {
+     "field": "sacpcmp",
+     "operator": "is",
+     "value": "Yes"
+    }
+   ]
+  },
+  {
+   "type": "select",
+   "label": "Current professional registration status",
+   "name": "sacpcmp_status",
+   "required": true,
+   "options": "Active\nCandidate\nApplication in progress\nLapsed or suspended\nOther",
+   "width": "half",
+   "show_if": [
+    {
+     "field": "sacpcmp",
+     "operator": "is",
+     "value": "Yes"
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "label": "Consent to share attendance records and CPD information with SACPCMP",
+   "help": "The ACPM Training Hub has an arrangement with the South African Council for the Project and Construction Management Professions (SACPCMP) for the direct submission of attendance registers and relevant CPD participation records, so that CPD credits are recorded against participants' professional registration profiles.\n\nIn accordance with the Protection of Personal Information Act (POPIA), we ask for your consent to share your full names, SACPCMP registration number, attendance records and relevant CPD activity information for this purpose only.\n\nThis arrangement currently applies only to the SACPCMP and not to other professional councils.",
+   "show_if": [
+    {
+     "field": "sacpcmp",
+     "operator": "is",
+     "value": "Yes"
+    }
+   ]
+  },
+  {
+   "type": "radio",
+   "label": "Consent – select one",
+   "name": "sacpcmp_consent",
+   "required": true,
+   "show_if": [
+    {
+     "field": "sacpcmp",
+     "operator": "is",
+     "value": "Yes"
+    }
+   ],
+   "options": "Yes, I consent. I authorise the ACPM Training Hub to submit my personal and relevant CPD participation information directly to the SACPCMP for the purpose of recording my CPD credits.\nNo, I do not consent. I understand that I will be responsible for submitting my own CPD records to the SACPCMP in accordance with its applicable requirements.\nNot applicable. I am not registered with the SACPCMP."
+  },
+  {
+   "type": "select",
+   "label": "Are you registered with any other professional council?",
+   "name": "other_council",
+   "options": "Yes\nNo – Not applicable",
+   "required": true
+  },
+  {
+   "type": "group",
+   "label": "Other professional councils",
+   "name": "councils",
+   "required": true,
+   "show_if": [
+    {
+     "field": "other_council",
+     "operator": "is",
+     "value": "Yes"
+    }
+   ],
+   "row_label": "Council",
+   "add_label": "Add another council",
+   "min_rows": 1,
+   "max_rows": 10,
+   "fields": [
+    {
+     "type": "select",
+     "label": "Professional council",
+     "name": "council",
+     "options": "ECSA – Engineering Council of South Africa\nSACAP – South African Council for the Architectural Profession\nSACQSP – South African Council for the Quantity Surveying Profession\nSACLAP – South African Council for the Landscape Architectural Profession\nSACPVP – South African Council for the Property Valuers Profession\nSACPLAN – South African Council for Planners\nSAGC – South African Geomatics Council\nSACNASP – South African Council for Natural Scientific Professions\nOther South African or international professional council",
+     "required": true
+    },
+    {
+     "type": "text",
+     "label": "Name of the council",
+     "name": "council_other",
+     "required": true,
+     "show_if": [
+      {
+       "field": "council",
+       "operator": "is",
+       "value": "Other South African or international professional council"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "label": "Registration number",
+     "name": "number",
+     "required": true,
+     "width": "half"
+    },
+    {
+     "type": "select",
+     "label": "Registration category",
+     "name": "category",
+     "required": true,
+     "width": "half",
+     "options": "Professional\nCandidate\nOther",
+     "options_from": "council",
+     "option_sets": [
+      {
+       "when": "ECSA – Engineering Council of South Africa",
+       "options": "Professional Engineer (Pr Eng)\nProfessional Engineering Technologist (Pr Tech Eng)\nProfessional Engineering Technician (Pr Techni Eng)\nProfessional Certificated Engineer (Pr Cert Eng)\nCandidate\nOther"
+      },
+      {
+       "when": "SACAP – South African Council for the Architectural Profession",
+       "options": "Professional Architect (PrArch)\nProfessional Senior Architectural Technologist (PrSArchT)\nProfessional Architectural Technologist (PrArchT)\nProfessional Architectural Draughtsperson (PrArchDraughts)\nCandidate\nOther"
+      },
+      {
+       "when": "SACQSP – South African Council for the Quantity Surveying Profession",
+       "options": "Professional Quantity Surveyor (PrQS)\nCandidate Quantity Surveyor\nOther"
+      }
+     ]
+    },
+    {
+     "type": "select",
+     "label": "Current professional registration status",
+     "name": "status",
+     "required": true,
+     "width": "half",
+     "options": "Active\nCandidate\nApplication in progress\nLapsed or suspended\nOther"
+    }
+   ]
+  },
+  {
+   "type": "step",
+   "label": "Your account",
+   "description": "Create a password for your ACPM Training Hub account. Your email address from the first step is your username."
+  },
+  {
+   "type": "password",
+   "label": "Create password",
+   "name": "password"
+  },
+  {
+   "type": "step",
+   "label": "Declaration and consent"
+  },
+  {
+   "type": "checkbox",
+   "label": "I confirm that the information provided is accurate and that my personal and professional registration details are correct.",
+   "name": "declare_accurate",
+   "required": true
+  },
+  {
+   "type": "checkbox",
+   "label": "I acknowledge that the applicability of CPD credits depends on the relevant professional council, registration category and validation of the selected activity.",
+   "name": "declare_cpd",
+   "required": true
+  },
+  {
+   "type": "checkbox",
+   "label": "I have read and accept the ACPM Training Hub Terms and Conditions and Privacy Policy.",
+   "name": "declare_terms",
+   "required": true
+  },
+  {
+   "type": "checkbox",
+   "label": "I would like to receive notifications about upcoming CPD activities, training opportunities and professional development programmes. (Optional)",
+   "name": "marketing",
+   "save_to": "marketing_opt_in"
+  }
+ ]
+}

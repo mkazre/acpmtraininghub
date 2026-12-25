@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\FormDefinitions\RelationManagers;
 
 use App\Models\FormSubmission;
+use App\Support\FormEngine;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
@@ -24,7 +25,7 @@ class SubmissionsRelationManager extends RelationManager
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('summary')->state(fn (FormSubmission $r) => collect($r->data)->only(['name', 'full_name', 'email', 'subject'])->implode(' · ') ?: collect($r->data)->first())
+                TextColumn::make('summary')->state(fn (FormSubmission $r) => $r->user?->name ? $r->user->name.' · '.$r->user->email : (collect($r->data)->only(['name', 'full_name', 'email', 'subject'])->filter(fn ($v) => is_string($v))->implode(' · ') ?: collect($r->data)->first(fn ($v) => is_string($v))))
                     ->weight(fn (FormSubmission $r) => $r->read_at ? 'normal' : 'bold')->wrap(),
                 TextColumn::make('created_at')->label('Received')->since()->sortable(),
                 TextColumn::make('read_at')->label('Status')->badge()->state(fn ($record) => $record->read_at ? 'Read' : 'New')->color(fn ($state) => $state === 'New' ? 'warning' : 'gray'),
@@ -33,13 +34,15 @@ class SubmissionsRelationManager extends RelationManager
                 Action::make('export')->label('Export CSV')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
                     ->action(function () {
                         $subs = $this->getOwnerRecord()->submissions()->latest()->get();
-                        $keys = $subs->flatMap(fn ($state) => array_keys($state->data ?? []))->unique()->values();
+                        $form = $this->getOwnerRecord();
+                        $rows = $subs->map(fn ($s) => ['Received' => (string) $s->created_at, 'Learner' => $s->user?->name, 'Account email' => $s->user?->email] + FormEngine::readable($form, (array) $s->data));
+                        $keys = $rows->flatMap(fn ($r) => array_keys($r))->unique()->values();
 
-                        return response()->streamDownload(function () use ($subs, $keys) {
+                        return response()->streamDownload(function () use ($rows, $keys) {
                             $o = fopen('php://output', 'w');
-                            fputcsv($o, array_merge(['Received'], $keys->all()));
-                            foreach ($subs as $s) {
-                                fputcsv($o, array_merge([$s->created_at], $keys->map(fn ($k) => is_array($s->data[$k] ?? null) ? implode(', ', $s->data[$k]) : ($s->data[$k] ?? ''))->all()));
+                            fputcsv($o, $keys->all());
+                            foreach ($rows as $r) {
+                                fputcsv($o, $keys->map(fn ($k) => $r[$k] ?? '')->all());
                             }
                         }, $this->getOwnerRecord()->slug.'-submissions.csv');
                     }),
@@ -47,7 +50,8 @@ class SubmissionsRelationManager extends RelationManager
             ->recordActions([
                 Action::make('view')->icon(Heroicon::OutlinedEye)->modalSubmitAction(false)
                     ->schema([
-                        KeyValueEntry::make('data')->hiddenLabel(),
+                        KeyValueEntry::make('answers')->hiddenLabel()->state(fn (FormSubmission $r) => FormEngine::readable($r->form, (array) $r->data))->keyLabel('Question')->valueLabel('Answer'),
+                        TextEntry::make('user.name')->label('Learner')->placeholder('Not signed in'),
                         TextEntry::make('created_at')->label('Received')->dateTime('j M Y, H:i'),
                         TextEntry::make('ip')->label('IP address'),
                     ])

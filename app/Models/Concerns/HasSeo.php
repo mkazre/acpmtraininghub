@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use App\Support\Media;
 use Illuminate\Support\Str;
 
 trait HasSeo
@@ -25,6 +26,6 @@ trait HasSeo
     {
         $img = $this->og_image ?? $this->featured_image ?? null;
 
-        return $img ? \App\Support\Media::url($img) : null;
+        return $img ? Media::url($img) : null;
     }
 }
