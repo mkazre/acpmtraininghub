@@ -109,7 +109,8 @@ class CertificateService
             'member_no' => $certificate->user?->member_no ? 'Member no. '.$certificate->user->member_no : '',
             'council' => (string) $certificate->user?->council,
             'council_reg_no' => $certificate->user?->council_reg_no ? 'Registration no. '.$certificate->user->council_reg_no : '',
-            'topics' => collect($certificate->details['topics'] ?? [])->map(fn ($t, $i) => ($i + 1).'. '.implode(' · ', array_filter([$t['topic'] ?? null, $t['code'] ?? null, isset($t['cpd']) && $t['cpd'] > 0 ? rtrim(rtrim(number_format((float) $t['cpd'], 2), '0'), '.').' CPD hours' : null])))->implode("\n"),
+            'cpd_details' => collect($certificate->course?->cpdDetails(true) ?? [])->map(fn ($r) => $r['label'].': '.$r['value'])->implode("\n"),
+            'topics' => collect($certificate->details['topics'] ?? [])->map(fn ($t, $i) => ($i + 1).'. '.implode(' · ', array_filter([$t['topic'] ?? null, $t['code'] ?? null, isset($t['cpd']) && $t['cpd'] > 0 ? rtrim(rtrim(number_format((float) $t['cpd'], 2), '0'), '.').' CPD credits' : null])))->implode("\n"),
         ];
 
         // Read only when the design asks for it

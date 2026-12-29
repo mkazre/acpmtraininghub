@@ -32,6 +32,7 @@ class Course extends Model
         'is_featured' => 'boolean',
         'published_at' => 'datetime',
         'cpd_credits' => 'float',
+        'cpd_details' => 'array',
     ];
 
     public const FORMATS = [
@@ -134,6 +135,12 @@ class Course extends Model
     public function prerequisites(): BelongsToMany
     {
         return $this->belongsToMany(Course::class, 'course_prerequisites', 'course_id', 'prerequisite_id');
+    }
+
+    /** The CPD validation table rows that have a value. */
+    public function cpdDetails(bool $certificateOnly = false): array
+    {
+        return array_values(array_filter((array) $this->cpd_details, fn ($r) => filled($r['label'] ?? null) && filled($r['value'] ?? null) && (! $certificateOnly || ! empty($r['on_certificate']))));
     }
 
     /** Bundles this programme is part of. */

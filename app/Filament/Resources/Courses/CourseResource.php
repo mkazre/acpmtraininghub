@@ -29,6 +29,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -88,6 +89,13 @@ class CourseResource extends Resource
                         Repeater::make('learning_outcomes')->label('What you will learn')->simple(TextInput::make('value')->required())->reorderable()->addActionLabel('Add outcome')->defaultItems(0),
                         Repeater::make('includes')->label('This programme includes')->simple(TextInput::make('value')->required())->reorderable()->addActionLabel('Add item')->defaultItems(0)
                             ->helperText('e.g. "2 hours of on-demand video", "Downloadable templates", "Certificate of completion".'),
+                        Repeater::make('cpd_details')->label('CPD validation')->schema([
+                            TextInput::make('label')->required()->maxLength(120)->placeholder('e.g. Re-Validation Number'),
+                            TextInput::make('value')->required()->maxLength(300),
+                            Toggle::make('on_certificate')->label('On certificate')->inline(false),
+                        ])->columns(3)->reorderable()->defaultItems(0)->addActionLabel('Add a row')->collapsible()
+                            ->itemLabel(fn (array $state) => trim(($state['label'] ?? '').': '.($state['value'] ?? ''), ': '))
+                            ->helperText('Shown as a table on the programme page. Rows marked "On certificate" are printed on certificates that use the "CPD validation details" item. To change a row on many programmes at once, use "Set a CPD detail" in the Courses list.'),
                     ]),
                     Grid::make(1)->columnSpan(1)->schema([
                         Section::make('Publish')->schema([
@@ -109,7 +117,7 @@ class CourseResource extends Resource
                             Select::make('format')->options(Course::FORMATS)->required()->default('online')->native(false)->live(),
                             Select::make('facilitator_id')->label('Facilitator')->relationship('facilitator', 'name')->searchable()->preload(),
                             TextInput::make('cpd_credits')->label('CPD credits')->numeric()->step('0.5')->minValue(0),
-                            TextInput::make('cpd_activity_code')->label('CPD activity code')->maxLength(120)->helperText('Shown on bundle certificates, e.g. CPDOD/ACPM/V/1/001.'),
+                            TextInput::make('cpd_activity_code')->label('CPD activity code')->maxLength(120)->helperText('Shown next to the topic on bundle certificates, e.g. SACPCMP/CPD/19/029/RV.'),
                             TextInput::make('duration_label')->label('Duration label')->placeholder('e.g. 3 hours · 6 lessons'),
                         ]),
                         Section::make('Featured image or video')->schema([
@@ -203,6 +211,35 @@ class CourseResource extends Resource
             });
     }
 
+    /** Changes, adds or removes one row of a CPD validation table. Rows are matched by their label, ignoring case. */
+    public static function setDetail(array $rows, array $data, string $topic): array
+    {
+        $rows = array_values($rows);
+        $same = fn ($r) => mb_strtolower(trim((string) ($r['label'] ?? ''))) === mb_strtolower(trim((string) $data['label']));
+        if (! empty($data['remove'])) {
+            return array_values(array_filter($rows, fn ($r) => ! $same($r)));
+        }
+        $row = ['label' => trim($data['label']), 'value' => str_replace('{topic}', $topic, (string) $data['value']), 'on_certificate' => (bool) ($data['on_certificate'] ?? false)];
+        foreach ($rows as $i => $r) {
+            if ($same($r)) {
+                $rows[$i] = $row;
+
+                return $rows;
+            }
+        }
+        $after = mb_strtolower(trim((string) ($data['after'] ?? '')));
+        foreach ($rows as $i => $r) {
+            if ($after !== '' && mb_strtolower(trim((string) ($r['label'] ?? ''))) === $after) {
+                array_splice($rows, $i + 1, 0, [$row]);
+
+                return $rows;
+            }
+        }
+        $rows[] = $row;
+
+        return $rows;
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -255,6 +292,22 @@ class CourseResource extends Resource
                 BulkActionGroup::make([
                     BulkAction::make('publish')->icon(Heroicon::OutlinedEye)->action(fn (Collection $records) => $records->each->update(['status' => 'published', 'published_at' => now()]))->deselectRecordsAfterCompletion(),
                     BulkAction::make('unpublish')->label('Move to draft')->icon(Heroicon::OutlinedEyeSlash)->action(fn (Collection $records) => $records->each->update(['status' => 'draft']))->deselectRecordsAfterCompletion(),
+                    BulkAction::make('cpdDetail')->label('Set a CPD detail')->icon(Heroicon::OutlinedTableCells)
+                        ->modalDescription('Adds or changes one row of the CPD validation table on every selected programme, e.g. the date of the initial validation. {topic} is replaced by each programme\'s summary. Certificates already issued for these programmes are made again when next opened.')
+                        ->schema([
+                            TextInput::make('label')->required()->maxLength(120)->placeholder('Date of Initial Validation'),
+                            Toggle::make('remove')->label('Remove this row instead')->live(),
+                            TextInput::make('value')->required(fn (Get $get) => ! $get('remove'))->hidden(fn (Get $get) => $get('remove'))->maxLength(300)->placeholder('e.g. 12 March 2019'),
+                            TextInput::make('after')->label('If it is new, place it after the row')->placeholder('Initial Validation Number')->hidden(fn (Get $get) => $get('remove')),
+                            Toggle::make('on_certificate')->label('Show on certificates')->hidden(fn (Get $get) => $get('remove')),
+                        ])
+                        ->action(function (Collection $records, array $data) {
+                            foreach ($records as $course) {
+                                $course->update(['cpd_details' => self::setDetail((array) $course->cpd_details, $data, (string) ($course->summary ?: $course->title))]);
+                                $course->certificates()->update(['pdf_path' => null]);
+                            }
+                            Notification::make()->title('Updated '.$records->count().' '.str('programme')->plural($records->count()))->success()->send();
+                        })->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),
                     RestoreBulkAction::make(),
                 ]),

@@ -25,6 +25,7 @@ class CertificateTemplate extends Model
         'council' => 'Professional council',
         'council_reg_no' => 'Council registration number',
         'topics' => 'Topics of a bundle (one per line)',
+        'cpd_details' => 'CPD validation details (rows marked for the certificate)',
         'id_number' => 'ID number (full)',
         'id_number_masked' => 'ID number (last 4 digits)',
         'static_text' => 'Static text',

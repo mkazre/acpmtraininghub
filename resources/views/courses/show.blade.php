@@ -102,6 +102,18 @@
                         </div>
                     </div>
                 @endif
+                @if($cpdRows = $course->cpdDetails())
+                    <div class="flex flex-col gap-4">
+                        <h2 class="m-0 font-heading font-semibold text-[24px]">CPD validation</h2>
+                        <table class="w-full border-collapse text-[15px] border border-acpm-line">
+                            <tbody>
+                                @foreach($cpdRows as $r)
+                                    <tr class="border-b border-acpm-line"><th scope="row" class="text-left font-semibold p-3 w-[45%] align-top bg-acpm-surface">{{ $r['label'] }}</th><td class="p-3 align-top">{{ $r['value'] }}</td></tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
 
                 @if($course->format === 'bundle' && $course->bundledCourses->isNotEmpty())
                     <div class="flex flex-col gap-5">

@@ -193,7 +193,7 @@ class CpdBundlesTest extends TestCase
             ['title' => 'Bravo Talk', 'topic' => 'Bravo Talk', 'code' => 'CODE/B', 'cpd' => 3.0],
         ], $certificate->details['topics']);
         $html = app(CertificateService::class)->html($certificate, $certificate->template);
-        $this->assertStringContainsString('1. Topic of alpha · CODE/A · 3 CPD hours', $html);
+        $this->assertStringContainsString('1. Topic of alpha · CODE/A · 3 CPD credits', $html);
         $this->assertSame(3, Certificate::where('user_id', $user->id)->count()); // each programme and the bundle
         $this->assertSame(6.0, (float) CpdEntry::where('user_id', $user->id)->sum('credits')); // the bundle adds no hours of its own
     }
