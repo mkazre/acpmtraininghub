@@ -37,7 +37,7 @@ class TrackResource extends SetupResource
             TextInput::make('title')->required()->maxLength(190),
             Textarea::make('candidate_activity')->label('Candidate activity')->rows(3)->columnSpanFull(),
             Textarea::make('evidence_reviewer')->label('Evidence and reviewer')->rows(3)->columnSpanFull(),
-            TextInput::make('schedule')->maxLength(190)->columnSpanFull()->placeholder('e.g. 2027 calendar, Thursdays 13h00–15h00 SAST'),
+            TextInput::make('schedule')->maxLength(190)->columnSpanFull()->placeholder('e.g. 2027 calendar, Tuesdays 13h00–15h00 SAST'),
             Toggle::make('has_sessions')->label('Has sessions on the calendar'),
             Toggle::make('is_active')->label('Active')->default(true),
         ]);

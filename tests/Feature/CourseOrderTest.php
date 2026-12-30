@@ -17,6 +17,12 @@ class CourseOrderTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutSeededProgrammes();
+    }
+
     private function course(string $title, array $extra = []): Course
     {
         return Course::create($extra + ['title' => $title, 'slug' => str($title)->slug(), 'status' => 'published', 'published_at' => now(), 'access_mode' => 'buy', 'price_cents' => 50000, 'format' => 'online']);

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasSeo;
+use App\Services\ProgrammeSessions;
 use App\Support\Media;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,6 +26,7 @@ class Course extends Model
 
     protected $casts = [
         'learning_outcomes' => 'array',
+        'session_settings' => 'array',
         'includes' => 'array',
         'gallery' => 'array',
         'linear_progression' => 'boolean',
@@ -41,6 +43,7 @@ class Course extends Model
         'summit' => 'Summit',
         'online' => 'Online course',
         'bundle' => 'Bundle',
+        'mentorship' => 'Mentorship programme',
         'conversation' => 'Conversation',
         'publication' => 'Publication',
     ];
@@ -57,6 +60,13 @@ class Course extends Model
 
     protected static function booted(): void
     {
+        // publishing, hiding or changing a session programme's settings updates the sessions candidates see
+        static::saved(function (Course $course) {
+            if ($course->wasChanged(['status', 'session_settings']) && $course->liveSessions()->whereNotNull('candidacy_track_id')->exists()) {
+                $course->liveSessions()->get()->each(fn ($s) => app(ProgrammeSessions::class)->syncCandidacy($s));
+            }
+        });
+
         // a new programme goes to the end of the order set in the admin panel
         static::creating(function (Course $course) {
             if (! $course->sort) {

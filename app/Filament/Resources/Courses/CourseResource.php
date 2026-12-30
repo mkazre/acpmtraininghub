@@ -10,8 +10,11 @@ use App\Filament\Resources\Courses\Pages\ListCourses;
 use App\Filament\Resources\Courses\RelationManagers\EnrolmentsRelationManager;
 use App\Filament\Resources\Courses\RelationManagers\LiveSessionsRelationManager;
 use App\Filament\Support\Fields;
+use App\Models\CertificateTemplate;
 use App\Models\Course;
+use App\Models\FormDefinition;
 use App\Services\Bunny\VideoLibrary;
+use App\Services\ProgrammeSessions;
 use App\Support\Money;
 use App\Support\Vat;
 use BackedEnum;
@@ -25,7 +28,9 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ReplicateAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -172,6 +177,7 @@ class CourseResource extends Resource
                     Select::make('certificate_template_id')->label('Certificate template')->relationship('certificateTemplate', 'name')->preload()
                         ->visible(fn (Get $get) => $get('certificate_enabled'))->helperText('Leave blank to use the default template.'),
                 ]),
+                Tab::make('Sessions')->icon(Heroicon::OutlinedCalendarDays)->schema(self::sessionSettings()),
                 Tab::make('SEO')->icon(Heroicon::OutlinedMagnifyingGlass)->schema([
                     TextInput::make('seo_title')->label('SEO title')->maxLength(70),
                     Textarea::make('seo_description')->label('Meta description')->maxLength(170)->rows(2),
@@ -351,6 +357,67 @@ class CourseResource extends Resource
                 }
             }
         }
+    }
+
+    /** How a programme of scheduled sessions works, such as the Candidate Mentorship Hour. Every rule is ACPM's to change. */
+    private static function sessionSettings(): array
+    {
+        $on = fn (Get $get) => (bool) $get('session_settings.enabled');
+        $grades = fn () => (array) setting('membership_grades', []);
+
+        return [
+            Text::make('For programmes made of scheduled sessions, such as the Candidate Mentorship Hour. Add the sessions themselves under Learning, Live sessions, or in the Live sessions list below.'),
+            Toggle::make('session_settings.enabled')->label('This programme is a series of scheduled sessions')->live()
+                ->helperText('Shows upcoming and past sessions on the programme page, with topics, presenters, join links and recordings.'),
+            Section::make('Registration')->visible($on)->columns(2)->schema([
+                Select::make('session_settings.registration')->label('How people register')->options(ProgrammeSessions::REGISTRATION)->default('once')->native(false)
+                    ->helperText('Registering uses the "Access & pricing" tab, e.g. free. With "choose the sessions", people pick dates on the programme page.'),
+                TextInput::make('session_settings.join_minutes_before')->label('Join link opens (minutes before)')->numeric()->minValue(0)->maxValue(1440)->default(30),
+            ]),
+            Section::make('Recordings and slides of past sessions')->visible($on)->columns(2)->schema([
+                Select::make('session_settings.recordings')->label('Who may watch them')->options(ProgrammeSessions::RECORDINGS)->default('members')->native(false)->live()
+                    ->helperText('Recordings open only after the session date. Add them with "Recording and slides" on a session. Slides follow the view-only setting of each file.'),
+                TagsInput::make('session_settings.recording_grades')->label('Only these membership grades')->placeholder('Add a grade')->suggestions($grades)
+                    ->visible(fn (Get $get) => $get('session_settings.recordings') === 'members')
+                    ->helperText('Leave empty for any active member. Type each grade exactly as it shows on the membership record.'),
+                Toggle::make('session_settings.recordings_view_only')->label('Slides and files are view only (no downloads)')->default(true)
+                    ->helperText('Best with PDF slides, which open page by page in the browser.'),
+                Toggle::make('session_settings.recordings_for_candidates')->label('Also Structured Candidacy candidates who are not members')
+                    ->visible(fn (Get $get) => $get('session_settings.recordings') === 'members'),
+            ]),
+            Section::make('Presenters')->visible($on)->columns(2)->schema([
+                Select::make('session_settings.presenter_form_id')->label('Presenter application form')->native(false)->searchable()
+                    ->options(fn () => FormDefinition::orderBy('name')->pluck('name', 'id'))
+                    ->helperText('Who may apply is set on the form itself (Website, Forms, "Who may send it"). Chosen sessions are booked as "awaiting review".'),
+                Toggle::make('session_settings.hold_on_apply')->label('An application holds the hour while ACPM reviews it')->default(true)->inline(false)
+                    ->helperText('First come, first served. Turn off to hold hours only once ACPM confirms the presenter.'),
+                Toggle::make('session_settings.show_presenters')->label('Show presenters on the programme page')->default(true)->inline(false)
+                    ->helperText('Only presenters who agreed to their profile being shown.'),
+                Toggle::make('session_settings.presenter_certificates')->label('Presenters receive a certificate')->default(true)->inline(false)->live(),
+                TextInput::make('session_settings.presenter_cpd')->label('CPD credits on a presenter certificate')->numeric()->minValue(0)->step(0.5)->default(0)
+                    ->visible(fn (Get $get) => (bool) $get('session_settings.presenter_certificates')),
+                Select::make('session_settings.presenter_certificate_template_id')->label('Presenter certificate template')->native(false)
+                    ->options(fn () => CertificateTemplate::orderBy('name')->pluck('name', 'id'))->placeholder('The default template')
+                    ->visible(fn (Get $get) => (bool) $get('session_settings.presenter_certificates')),
+                Textarea::make('session_settings.presenter_letter')->label('Contribution letter')->rows(10)->columnSpanFull()
+                    ->default(ProgrammeSessions::LETTER)
+                    ->helperText('Printed on ACPM letterhead from a presenter\'s row ("Contribution letter"). Use {name}, {programme}, {year}, {count} and {sessions} (the list of sessions they delivered that year).'),
+                RichEditor::make('session_settings.presenter_intro')->label('Presenter information page')->columnSpanFull()
+                    ->helperText('Shown on the presenter page with the requirements, the format and the topics still open.'),
+            ]),
+            Section::make('Structured Candidacy')->visible($on)->schema([
+                Toggle::make('session_settings.candidacy_link')->label('Sessions with a candidacy track also show in candidates\' Learning tab')->default(true)
+                    ->helperText('Attendance marked here counts on the candidate\'s case. Choose the track on each session.'),
+            ]),
+            Section::make('Reserve topics')->visible($on)->collapsed()->description('Topics without a date yet. Presenters can propose them when the form offers reserve topics.')->schema([
+                Repeater::make('session_settings.reserve_topics')->hiddenLabel()->columns(3)->defaultItems(0)->collapsible()->reorderable()->addActionLabel('Add a reserve topic')
+                    ->itemLabel(fn (array $state) => $state['topic_one'] ?? null)->schema([
+                        TextInput::make('practice_area')->label('Practice area'),
+                        TextInput::make('topic_one')->label('First hour topic')->required(),
+                        TextInput::make('topic_two')->label('Second hour topic'),
+                    ]),
+            ]),
+        ];
     }
 
     public static function getRelations(): array

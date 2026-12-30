@@ -2,7 +2,7 @@
     // $item: the field as built in the admin panel; $model: where its answer lives; $row: the group row it is in, if any
     $type = $item['type'] ?? 'text';
     $id = 'fw_'.str_replace('.', '_', $model);
-    $full = ($item['width'] ?? 'full') === 'full' || in_array($type, ['textarea', 'checkbox', 'checkboxes', 'heading', 'paragraph', 'group', 'password', 'file', 'daterange']);
+    $full = ($item['width'] ?? 'full') === 'full' || in_array($type, ['textarea', 'checkbox', 'checkboxes', 'heading', 'paragraph', 'group', 'password', 'file', 'daterange', 'sessions']);
     $required = ! empty($item['required']);
     $options = \App\Support\FormEngine::options($item, $answers, $row);
     // answers that other fields depend on update the form at once; typing does not
@@ -73,6 +73,41 @@
                     @foreach($options as $o)<label class="flex items-start gap-3 text-[15px]"><input type="checkbox" {{ $live }}="{{ $model }}" value="{{ $o }}" class="check mt-0.5"> <span>{{ $o }}</span></label>@endforeach
                 </div>
             </fieldset>
+            @break
+        @case('sessions')
+            @php
+                $sessionChoices = app(\App\Services\ProgrammeSessions::class)->choices($item);
+                $picked = (array) data_get($answers, $path, []);
+                $most = (int) ($item['max'] ?? 0);
+            @endphp
+            <fieldset>
+                <legend class="field-label">{{ $item['label'] ?? '' }} @if($required)<span class="text-acpm-danger">*</span>@endif</legend>
+                <p class="m-0 mb-3 text-acpm-muted text-[14px]">First come, first served.@if($most) Choose up to {{ $most }}. You have chosen {{ count($picked) }}.@endif</p>
+                @if(! $sessionChoices)
+                    <p class="m-0 text-[15px]">There are no open sessions at the moment. Please contact ACPM.</p>
+                @endif
+                <div class="flex flex-col gap-2">
+                    @foreach($sessionChoices as $label => $c)
+                        @php $isPicked = in_array($label, $picked, true); $full = $most && count($picked) >= $most && ! $isPicked; @endphp
+                        <label class="flex items-start gap-3 border p-3 text-[15px] {{ $c['open'] ? 'border-acpm-line bg-white cursor-pointer' : 'border-acpm-line bg-acpm-surface opacity-70' }} {{ $isPicked ? 'border-acpm-navy' : '' }}">
+                            <input type="checkbox" wire:model.live="{{ $model }}" value="{{ $label }}" class="check mt-1" @disabled(! $c['open'] || $full)>
+                            <span class="flex-1 min-w-0">
+                                <span class="flex flex-wrap items-center gap-2">
+                                    <strong>{{ $c['date'] ?? 'No date yet' }}</strong>
+                                    <span class="chip {{ match ($c['state']) { 'Open' => 'chip-success', 'Taken' => 'chip-muted', 'Reserve topic' => 'chip-muted', default => 'chip-warn' } }}">{{ $c['state'] }}</span>
+                                    @if($c['area'])<span class="text-acpm-muted text-[13px]">{{ $c['area'] }}</span>@endif
+                                </span>
+                                @foreach($c['topics'] as $n => $topic)
+                                    <span class="block mt-1"><span class="text-acpm-muted text-[13px]">{{ count($c['topics']) > 1 ? ($n === 0 ? 'First hour' : 'Second hour').': ' : '' }}</span>{{ $topic }}</span>
+                                @endforeach
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+            </fieldset>
+            @foreach(array_keys($picked) as $n)
+                @error($errorKey.'.'.$n)<p class="field-error">{{ $message }}</p>@enderror
+            @endforeach
             @break
         @case('checkbox')
             <label class="flex items-start gap-3 text-[15px]"><input type="checkbox" {{ $live }}="{{ $model }}" value="1" class="check mt-0.5"> <span>{{ $item['label'] ?? '' }} @if($required)<span class="text-acpm-danger">*</span>@endif</span></label>

@@ -7,6 +7,7 @@ use App\Filament\Resources\FormDefinitions\Pages\EditFormDefinition;
 use App\Filament\Resources\FormDefinitions\Pages\ListFormDefinitions;
 use App\Filament\Resources\FormDefinitions\RelationManagers\SubmissionsRelationManager;
 use App\Filament\Support\Fields;
+use App\Models\Course;
 use App\Models\FormDefinition;
 use App\Models\FormSubmission;
 use App\Support\FormEngine;
@@ -59,6 +60,7 @@ class FormDefinitionResource extends Resource
             'select' => 'Dropdown', 'radio' => 'Choose one (buttons)', 'checkboxes' => 'Choose several (tick boxes)', 'checkbox' => 'Single tick box / consent',
             'company' => 'Company (from corporate accounts)',
             'file' => 'File upload',
+            'sessions' => $nested ? null : 'Programme sessions (people choose dates and topics)',
             'duration' => 'Worked-out duration (years and months between two dates)',
             'group' => $nested ? null : 'Repeating group (e.g. add another council)',
             'password' => $nested ? null : 'Create password (only for visitors without an account)',
@@ -69,7 +71,7 @@ class FormDefinitionResource extends Resource
     private static function fieldSchema(bool $nested = false): array
     {
         $is = fn (array $types) => fn (Get $get) => in_array($get('type'), $types, true);
-        $input = ['text', 'email', 'tel', 'number', 'date', 'daterange', 'url', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox', 'company', 'file', 'group', 'password', 'duration'];
+        $input = ['text', 'email', 'tel', 'number', 'date', 'daterange', 'url', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox', 'company', 'file', 'group', 'password', 'duration', 'sessions'];
         $choices = ['select', 'radio', 'checkboxes'];
 
         return [
@@ -103,6 +105,15 @@ class FormDefinitionResource extends Resource
                 TextInput::make('max_mb')->label('Largest file (MB)')->numeric()->minValue(1)->maxValue(50)->default(10),
                 TextInput::make('max_files')->label('Most files')->numeric()->minValue(1)->maxValue(20)->default(1),
                 TextInput::make('button_label')->label('Button text')->placeholder('Choose a file')->columnSpan(2),
+            ]),
+            Section::make('Programme session settings')->compact()->columnSpanFull()->visible($is(['sessions']))->columns(4)->schema([
+                Select::make('course')->label('Sessions of the programme')->columnSpan(2)->required($is(['sessions']))->native(false)->searchable()
+                    ->options(fn () => Course::whereHas('liveSessions')->orderBy('title')->pluck('title', 'slug'))
+                    ->helperText('People see this programme\'s upcoming sessions, with both topics, the practice area and what is still open.'),
+                TextInput::make('max')->label('Most choices')->numeric()->minValue(0)->default(3)->helperText('0 for no limit.'),
+                Toggle::make('include_reserve')->label('Also offer the reserve topics')->inline(false)
+                    ->helperText('Topics without a date yet, set on the programme\'s Sessions tab.'),
+                Toggle::make('show_taken')->label('Show taken sessions too (greyed out)')->inline(false)->default(true),
             ]),
             Section::make('Date range settings')->compact()->columnSpanFull()->visible($is(['daterange']))->columns(3)->schema([
                 TextInput::make('from_label')->label('First date label')->placeholder('From'),
@@ -197,6 +208,16 @@ class FormDefinitionResource extends Resource
                     ->helperText('Answers are kept with the learner, filled in next time, and can be updated from their profile. Each update is kept with its date and time.'),
                 Select::make('settings.account')->label('Accounts')->options(['optional' => 'Anyone can send it', 'required' => 'Only signed-in learners, or visitors who create an account in the form'])->default('optional')->native(false)
                     ->helperText('To let visitors create an account, add an Email field saved as "Email address" and a "Create password" field.'),
+                Select::make('settings.eligibility.who')->label('Who may send it')->native(false)->default('anyone')->live()
+                    ->options(['anyone' => 'Anyone', 'signed_in' => 'Signed-in people only', 'members' => 'Active ACPM members only (checked by the system)'])
+                    ->helperText('Membership is checked against the person\'s membership record from Glue Up.'),
+                TagsInput::make('settings.eligibility.grades')->label('Only these membership grades')->placeholder('Add a grade')
+                    ->suggestions(fn () => (array) setting('membership_grades', []))->visible(fn (Get $get) => $get('settings.eligibility.who') === 'members')
+                    ->helperText('Type each grade exactly as it shows on the membership record, e.g. the full member grades. Leave empty for any active member.'),
+                Toggle::make('settings.eligibility.committee')->label('Committee members may also send it')->default(true)->visible(fn (Get $get) => $get('settings.eligibility.who') === 'members')
+                    ->helperText('Tick "Committee member" on a person under Users.'),
+                Textarea::make('settings.eligibility.message')->label('Message for people who may not send it')->rows(3)->visible(fn (Get $get) => $get('settings.eligibility.who') !== 'anyone')
+                    ->placeholder('This form is only for ACPM members.'),
                 TextInput::make('settings.redirect_url')->label('Afterwards, go to')->placeholder('/my-learning')->helperText('Optional. When the form was opened for a programme, the learner goes on to pay for it instead.'),
                 Fields::active(),
             ]),

@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\FormDefinition;
 use App\Models\FormSubmission;
 use App\Models\User;
+use App\Services\ProgrammeSessions;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -20,7 +21,7 @@ use Illuminate\Validation\Rules\Password;
 class FormEngine
 {
     /** Item types that hold an answer. */
-    public const INPUTS = ['text', 'email', 'tel', 'number', 'date', 'daterange', 'url', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox', 'company', 'file', 'group', 'password', 'duration'];
+    public const INPUTS = ['text', 'email', 'tel', 'number', 'date', 'daterange', 'url', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox', 'company', 'file', 'group', 'password', 'duration', 'sessions'];
 
     /** Item types that can sit inside a repeating group. */
     public const NESTABLE = ['heading', 'paragraph', 'text', 'email', 'tel', 'number', 'date', 'daterange', 'url', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox', 'company', 'file', 'duration'];
@@ -86,7 +87,7 @@ class FormEngine
     public static function isAdvanced(FormDefinition $form): bool
     {
         foreach ((array) $form->fields as $item) {
-            if (in_array($item['type'] ?? '', ['step', 'group', 'company', 'password', 'checkboxes', 'paragraph', 'file', 'daterange', 'duration'], true)
+            if (in_array($item['type'] ?? '', ['step', 'group', 'company', 'password', 'checkboxes', 'paragraph', 'file', 'daterange', 'duration', 'sessions'], true)
                 || ! empty($item['show_if']) || ! empty($item['options_from']) || ! empty($item['save_to']) || ! empty($item['approx'])
                 || ! empty($item['case_field']) || ($item['audience'] ?? 'public') === 'staff') {
                 return true;
@@ -139,6 +140,10 @@ class FormEngine
     /** The choices of a dropdown, radio or checkbox list. They can depend on another answer. */
     public static function options(array $item, array $answers, ?array $row = null): array
     {
+        if (($item['type'] ?? '') === 'sessions') {
+            // sessions still open to choose, worked out when the form shows, so two people cannot take the same hour
+            return array_keys(array_filter(app(ProgrammeSessions::class)->choices($item), fn ($c) => $c['open']));
+        }
         $text = (string) ($item['options'] ?? '');
         if ($from = (string) ($item['options_from'] ?? '')) {
             $chosen = mb_strtolower(trim((string) ($row !== null && array_key_exists($from, $row) ? $row[$from] : ($answers[$from] ?? ''))));
@@ -287,6 +292,10 @@ class FormEngine
             'file' => [
                 $key => array_filter([$base, 'array', $required ? 'min:1' : null, 'max:'.self::maxFiles($item)]),
                 $key.'.*' => ['string', 'max:64'],
+            ],
+            'sessions' => [
+                $key => array_filter([$base, 'array', $required ? 'min:1' : null, (int) ($item['max'] ?? 0) > 0 ? 'max:'.(int) $item['max'] : null]),
+                $key.'.*' => ['string', Rule::in($choices)],
             ],
             'checkboxes' => [
                 $key => [$base, 'array'],

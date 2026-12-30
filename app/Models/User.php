@@ -33,6 +33,7 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'is_member' => 'boolean',
+            'is_committee' => 'boolean',
             'last_activity_at' => 'datetime',
             'nudged_at' => 'datetime',
             'marketing_opt_in' => 'boolean',

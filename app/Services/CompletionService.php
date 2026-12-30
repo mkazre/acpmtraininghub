@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\CpdEntry;
 use App\Models\Enrolment;
 use App\Models\LiveSession;
+use App\Models\SessionAttendance;
 use App\Models\User;
 use App\Notifications\LmsNotification;
 
@@ -75,6 +76,8 @@ class CompletionService
     /** Award CPD for live-session attendance. */
     public function awardAttendance(LiveSession $session, User $user, int $minutes = 0): ?CpdEntry
     {
+        // the register comes first: everyone marked present is on it, whether or not CPD is earned
+        SessionAttendance::updateOrCreate(['live_session_id' => $session->id, 'user_id' => $user->id], ['minutes' => $minutes, 'attended' => true, 'marked_at' => now()]);
         if ($session->min_attendance_minutes && $minutes < $session->min_attendance_minutes) {
             return null;
         }

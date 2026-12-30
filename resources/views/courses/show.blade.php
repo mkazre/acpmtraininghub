@@ -202,6 +202,10 @@
                     </div>
                 @endif
 
+                @if(\App\Services\ProgrammeSessions::setting($course, 'enabled'))
+                    @include('courses.partials.sessions')
+                @endif
+
                 {{-- Reviews --}}
                 <div id="reviews" class="flex flex-col gap-5 scroll-mt-6">
                     <div class="flex flex-wrap justify-between items-baseline gap-2">

@@ -34,6 +34,7 @@ class CourseImportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutSeededProgrammes();
         Role::findOrCreate('admin', 'web');
         Http::preventStrayRequests();
         Http::fake(function ($request) {

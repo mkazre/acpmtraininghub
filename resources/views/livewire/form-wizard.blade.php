@@ -1,9 +1,21 @@
 <div class="font-body" x-data x-on:form-step.window="$el.scrollIntoView({ behavior: 'smooth', block: 'start' })">
     @if($finished)
         <div class="alert alert-success text-[16px]">{{ $finished }}</div>
+    @elseif($refusal)
+        <div class="card p-8 flex flex-col gap-4" role="alert">
+            <h2 class="h-app m-0 text-[22px]">This form is not open to you</h2>
+            <p class="m-0 text-acpm-ink whitespace-pre-line">{{ $refusal }}</p>
+            <p class="m-0 text-acpm-muted text-[15px]">If you think this is a mistake, for example your membership was renewed recently, please contact ACPM and we will check your record.</p>
+            <div class="flex flex-wrap gap-3">
+                <a href="{{ route('contact') }}" class="btn btn-outline btn-md">Contact ACPM</a>
+            </div>
+        </div>
     @elseif($mustSignIn)
         <div class="card p-8 flex flex-col gap-4">
             <h2 class="h-app m-0 text-[22px]">Sign in to start this form</h2>
+            @if($rule = trim((string) ($form->settings['eligibility']['message'] ?? '')))
+                <p class="m-0 text-acpm-ink whitespace-pre-line"><strong>Who may send it:</strong> {{ $rule }}</p>
+            @endif
             <p class="m-0 text-acpm-muted">Your answers and documents are saved to your ACPM Training Hub account, so you can finish later and follow your progress. New here? Creating an account is free and takes a minute. You come straight back to this form afterwards.</p>
             <div class="flex flex-wrap gap-3">
                 <a href="{{ $this->signInUrl('register') }}" class="btn btn-primary btn-md">Create a free account</a>

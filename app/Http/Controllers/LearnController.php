@@ -8,12 +8,13 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Quiz;
 use App\Models\Topic;
+use App\Services\Bunny\LocalCopy;
 use App\Services\EnrolmentService;
 use App\Services\MaterialPages;
 use App\Services\PdfStamper;
+use App\Services\ProgrammeSessions;
 use App\Services\ProgressService;
 use Illuminate\Database\Eloquent\Model;
-use App\Services\Bunny\LocalCopy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -55,6 +56,13 @@ class LearnController extends Controller
     {
         $user = $request->user();
         $isPreviewLesson = $step instanceof Lesson && $step->is_preview;
+        // a past session's recording follows the programme's recording rule, not enrolment
+        if ($step instanceof Lesson && ($gate = app(ProgrammeSessions::class)->lessonGate($user, $step))) {
+            if (! $gate[0]) {
+                return $user ? redirect()->route('courses.show', $course)->with('info', $gate[1]) : redirect()->guest(route('login'))->with('info', $gate[1]);
+            }
+            $isPreviewLesson = true;
+        }
 
         if (! $this->enrolments->canAccess($user, $course) && ! $isPreviewLesson) {
             if (! $user) {
@@ -91,9 +99,10 @@ class LearnController extends Controller
         $prev = $index > 0 ? $steps[$index - 1] : null;
         $next = $index !== false && $index < $steps->count() - 1 ? $steps[$index + 1] : null;
 
-        $materials = collect($current->materials ?? [])->values()->map(function ($m, $i) use ($current, $user) {
+        $forceViewOnly = $current instanceof Lesson && app(ProgrammeSessions::class)->recordingsViewOnly($current);
+        $materials = collect($current->materials ?? [])->values()->map(function ($m, $i) use ($current, $user, $forceViewOnly) {
             $params = ['type' => $current->stepType(), 'id' => $current->id, 'index' => $i];
-            $viewOnly = MaterialPages::isViewOnly($m);
+            $viewOnly = MaterialPages::isViewOnly($m) || $forceViewOnly;
 
             return [
                 'name' => $m['name'] ?? basename($m['path'] ?? 'File'),
@@ -161,10 +170,11 @@ class LearnController extends Controller
             default => abort(404),
         };
         $course = $step->getCourse();
-        abort_unless($this->enrolments->canAccess($request->user(), $course), 403);
+        $gate = $step instanceof Lesson ? app(ProgrammeSessions::class)->lessonGate($request->user(), $step) : null;
+        abort_unless($gate ? $gate[0] : $this->enrolments->canAccess($request->user(), $course), 403);
 
         $m = array_values($step->materials ?? [])[$index] ?? abort(404);
-        abort_if(MaterialPages::isViewOnly($m), 403, 'This material can only be viewed online.');
+        abort_if(MaterialPages::isViewOnly($m) || ($gate && app(ProgrammeSessions::class)->recordingsViewOnly($step)), 403, 'This material can only be viewed online.');
         $path = $m['path'] ?? abort(404);
         ContentAccessLog::record('material_download', $course->slug.' / '.($m['name'] ?? $path));
 

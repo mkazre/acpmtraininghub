@@ -21,6 +21,7 @@ use App\Http\Controllers\LearnController;
 use App\Http\Controllers\MaterialViewController;
 use App\Http\Controllers\MiscController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\ProgrammeSessionController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StoredFileController;
@@ -51,6 +52,13 @@ Route::get('/events/{event:event_id}/register', [GlueUpController::class, 'regis
 Route::get('/membership/renew', [GlueUpController::class, 'renew'])->middleware('throttle:30,1,get-membership-renew:')->name('membership.renew');
 
 Route::get('/sessions/{session}/calendar.ics', [MiscController::class, 'sessionIcs'])->name('sessions.ics');
+Route::get('/programmes/{course:slug}/presenters', [ProgrammeSessionController::class, 'presenters'])->name('programmes.presenters');
+Route::get('/presenters/{presenter}/photo', [ProgrammeSessionController::class, 'photo'])->name('presenters.photo');
+Route::middleware('auth')->group(function () {
+    Route::post('/sessions/{session}/register', [ProgrammeSessionController::class, 'register'])->middleware('throttle:30,1')->name('sessions.register');
+    Route::delete('/sessions/{session}/register', [ProgrammeSessionController::class, 'unregister'])->name('sessions.unregister');
+    Route::get('/admin/presenters/{presenter}/letter.pdf', [ProgrammeSessionController::class, 'letter'])->middleware('role:admin|editor')->name('presenters.letter');
+});
 Route::get('/calendar/{token}.ics', [MiscController::class, 'calendarFeed'])->name('calendar.feed');
 
 Route::get('/manifest.webmanifest', [MiscController::class, 'manifest'])->name('pwa.manifest');

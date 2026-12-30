@@ -16,10 +16,10 @@
 <ul>
     <li><strong>Track 1 · SACPCMP registration development:</strong> workplace exposure, logbook, applicable modules and readiness preparation.</li>
     <li><strong>Track 2 · International certification development:</strong> assigned PMI courses, advanced innovation and Power Skills.</li>
-    <li><strong>Track 3 · ACPM Mentorship Hour:</strong> two dedicated Thursdays per full month plus a companion application hour.</li>
-    <li><strong>Track 4 · Value-Chain Masterclasses:</strong> the remaining Thursdays across CM, CPM, property development and infrastructure.</li>
+    <li><strong>Track 3 · ACPM Mentorship Hour:</strong> the mentorship sessions of the Candidate Mentorship Hour, with experienced practitioners.</li>
+    <li><strong>Track 4 · Value-Chain Masterclasses:</strong> the masterclass sessions of the Candidate Mentorship Hour, across CM, CPM, property development and infrastructure.</li>
 </ul>
-<p>Tracks 3 and 4 follow the 2027 calendar, Thursdays 13h00–15h00 SAST.</p>
+<p>Tracks 3 and 4 are the Candidate Mentorship Hour: 37 Tuesdays from 2 February to 2 November 2027, 13h00–15h00 SAST.</p>
 
 <h2>ACPM Mentee360° ASCEND model</h2>
 <p><strong>Be intentional. Be coachable. Turn guidance into action and evidence.</strong> ASCEND means to rise, climb, advance or move towards a higher level. The six letters are the six stages of your mentorship journey:</p>

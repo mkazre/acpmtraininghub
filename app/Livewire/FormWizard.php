@@ -14,6 +14,7 @@ use App\Services\Commerce\CartService;
 use App\Services\CompanyService;
 use App\Services\KnownPerson;
 use App\Services\Memberships;
+use App\Services\ProgrammeSessions;
 use App\Support\FormEngine;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Arr;
@@ -59,16 +60,23 @@ class FormWizard extends Component
     /** Forms that need an account and cannot make one themselves ask a visitor to sign in before they start, not after. */
     public bool $mustSignIn = false;
 
+    /** Why this person may not send the form, when its "who may send it" rule leaves them out. */
+    public ?string $refusal = null;
+
     public function mount(FormDefinition $form, string $for = ''): void
     {
         abort_unless($form->is_active, 404);
         $this->formId = $form->id;
         $this->for = $for;
         $user = auth()->user();
-        if (! $user && FormEngine::setting($form, 'account') === 'required' && ! $this->makesAccounts($form)) {
+        $limited = ($form->settings['eligibility']['who'] ?? 'anyone') !== 'anyone';
+        if (! $user && ($limited || (FormEngine::setting($form, 'account') === 'required' && ! $this->makesAccounts($form)))) {
             $this->mustSignIn = true;
             session()->put('url.intended', $this->returnUrl()); // signing in or registering brings them back here
 
+            return;
+        }
+        if ($this->refusal = app(ProgrammeSessions::class)->formRefusal($form, $user)) {
             return;
         }
         $this->answers = FormEngine::prefill($form, $user);
@@ -227,6 +235,11 @@ class FormWizard extends Component
     public function submit(): mixed
     {
         $form = $this->form();
+        if ($refusal = app(ProgrammeSessions::class)->formRefusal($form, auth()->user())) {
+            $this->refusal = $refusal;
+
+            return null;
+        }
         foreach (array_keys($this->steps()) as $i) {
             $this->check($i, true);
         }
@@ -254,6 +267,7 @@ class FormWizard extends Component
             FormDraft::where('form_definition_id', $form->id)->where('user_id', $user->id)->delete();
             app(CandidacyService::class)->received($submission);
         }
+        app(ProgrammeSessions::class)->received($submission);
         $to = array_filter($form->notify_emails ?: []);
         if ($to) {
             rescue(fn () => Mail::to($to)->queue(new FormSubmissionMail($submission)), null, false);
@@ -307,7 +321,14 @@ class FormWizard extends Component
             }
         }
         try {
-            $this->validate($rules, ['answers.*.accepted' => 'Please tick this box to go on.'], $labels);
+            $messages = ['answers.*.accepted' => 'Please tick this box to go on.'];
+            foreach ($step['items'] as $item) {
+                if (($item['type'] ?? '') === 'sessions' && ! empty($item['name'])) {
+                    $messages['answers.'.$item['name'].'.*.in'] = 'Someone has just taken this session. Please choose another.';
+                    $messages['answers.'.$item['name'].'.max'] = 'Please choose no more than :max.';
+                }
+            }
+            $this->validate($rules, $messages, $labels);
         } catch (ValidationException $e) {
             if ($jump) {
                 $this->step = $index;

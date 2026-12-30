@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ProgrammeSessions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +13,11 @@ class SessionAttendance extends Model
     protected $guarded = ['id'];
 
     protected $casts = ['marked_at' => 'datetime', 'attended' => 'boolean'];
+
+    protected static function booted(): void
+    {
+        static::saved(fn (SessionAttendance $a) => app(ProgrammeSessions::class)->syncAttendance($a));
+    }
 
     public function liveSession(): BelongsTo
     {

@@ -17,9 +17,9 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\ExportBulkAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -42,6 +42,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Spatie\Permission\Models\Role;
 
 class UserResource extends Resource
 {
@@ -76,6 +77,8 @@ class UserResource extends Resource
                 ]),
                 Tab::make('Membership')->icon(Heroicon::OutlinedIdentification)->columns(2)->schema([
                     Toggle::make('is_member')->label('ACPM member (gets member pricing)')->columnSpanFull(),
+                    Toggle::make('is_committee')->label('ACPM committee member')->columnSpanFull()
+                        ->helperText('Lets them send forms limited to members where the form allows committee members, e.g. presenting a Mentorship Hour session.'),
                     TextInput::make('member_no')->label('Member number'),
                     TextInput::make('membership_grade')->label('Grade'),
                     Select::make('membership_status')->options(['active' => 'Active', 'due' => 'Due for renewal', 'lapsed' => 'Lapsed', 'pending' => 'Pending', 'suspended' => 'Suspended']),
@@ -85,7 +88,7 @@ class UserResource extends Resource
                     TextInput::make('cpd_target')->label('Annual CPD target')->numeric(),
                 ]),
                 Tab::make('Access & security')->icon(Heroicon::OutlinedShieldCheck)->columns(2)->schema([
-                    Select::make('roles')->relationship('roles', 'name')->multiple()->preload()->default(fn () => [\Spatie\Permission\Models\Role::where('name', 'learner')->value('id')])
+                    Select::make('roles')->relationship('roles', 'name')->multiple()->preload()->default(fn () => [Role::where('name', 'learner')->value('id')])
                         ->getOptionLabelFromRecordUsing(fn ($record) => ucwords(str_replace('_', ' ', $record->name))),
                     TextInput::make('password')->password()->revealable()->minLength(8)
                         ->dehydrated(fn ($state) => filled($state))->dehydrateStateUsing(fn ($state) => Hash::make($state))
@@ -94,9 +97,9 @@ class UserResource extends Resource
                     Toggle::make('marketing_opt_in')->label('Marketing emails (POPIA consent)')->inline(false),
                     Toggle::make('show_on_leaderboard')->inline(false),
                     Section::make('Activity')->columns(3)->columnSpanFull()->schema([
-                        \Filament\Schemas\Components\Text::make(fn (?User $record) => 'Last login: '.($record?->last_login_at?->diffForHumans() ?? 'never')),
-                        \Filament\Schemas\Components\Text::make(fn (?User $record) => 'Last active: '.($record?->last_activity_at?->diffForHumans() ?? 'never')),
-                        \Filament\Schemas\Components\Text::make(fn (?User $record) => $record?->wp_user_id ? 'Migrated from WordPress (#'.$record->wp_user_id.')' : 'Native account'),
+                        Text::make(fn (?User $record) => 'Last login: '.($record?->last_login_at?->diffForHumans() ?? 'never')),
+                        Text::make(fn (?User $record) => 'Last active: '.($record?->last_activity_at?->diffForHumans() ?? 'never')),
+                        Text::make(fn (?User $record) => $record?->wp_user_id ? 'Migrated from WordPress (#'.$record->wp_user_id.')' : 'Native account'),
                     ])->hiddenOn('create'),
                 ]),
             ]),
@@ -113,7 +116,9 @@ class UserResource extends Resource
                 TextColumn::make('name')->searchable(['name', 'email', 'first_name', 'last_name'])->sortable()->weight('semibold')->description(fn (User $r) => $r->email),
                 TextColumn::make('company')->searchable()->toggleable(),
                 TextColumn::make('roles.name')->badge()->formatStateUsing(fn ($state) => ucwords(str_replace('_', ' ', $state)))
-                    ->color(fn ($state) => match ($state) { 'admin' => 'danger', 'editor' => 'warning', 'group_leader', 'facilitator' => 'info', default => 'gray' }),
+                    ->color(fn ($state) => match ($state) {
+                        'admin' => 'danger', 'editor' => 'warning', 'group_leader', 'facilitator' => 'info', default => 'gray'
+                    }),
                 IconColumn::make('is_member')->label('Member')->boolean(),
                 TextColumn::make('membership_status')->label('Membership')->badge()->placeholder('—')->formatStateUsing(fn ($state) => ucfirst($state))
                     ->color(fn ($state) => $state === 'active' ? 'success' : 'warning')->description(fn (User $r) => $r->membership_grade)->toggleable(),
@@ -125,6 +130,7 @@ class UserResource extends Resource
             ->filters([
                 SelectFilter::make('roles')->relationship('roles', 'name')->multiple()->preload(),
                 TernaryFilter::make('is_member')->label('ACPM member'),
+                TernaryFilter::make('is_committee')->label('Committee member'),
                 Filter::make('same_name')->label('Possible duplicates (same name)')
                     ->query(fn ($query) => $query->whereIn('name', User::select('name')->groupBy('name')->havingRaw('COUNT(*) > 1'))),
                 TernaryFilter::make('email_verified_at')->label('Email verified')->nullable(),
@@ -144,7 +150,7 @@ class UserResource extends Resource
                         }),
                     Action::make('signout')->label('Sign out everywhere')->icon(Heroicon::OutlinedArrowRightStartOnRectangle)->requiresConfirmation()
                         ->action(fn (User $r) => $r->forceFill(['active_session_id' => null, 'remember_token' => null])->save()),
-                    \Filament\Actions\DeleteAction::make(),
+                    DeleteAction::make(),
                 ]),
             ])
             ->toolbarActions([

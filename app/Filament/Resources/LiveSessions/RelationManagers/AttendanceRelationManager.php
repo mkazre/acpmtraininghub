@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\LiveSessions\RelationManagers;
 
-use App\Models\SessionAttendance;
 use App\Models\User;
 use App\Services\CompletionService;
 use Filament\Actions\Action;
@@ -52,6 +51,6 @@ class AttendanceRelationManager extends RelationManager
                     }),
             ])
             ->recordActions([DeleteAction::make()])
-            ->toolbarActions([BulkAction::make('remove')->color('danger')->requiresConfirmation()->action(fn (Collection $r) => $r->each->delete())]);
+            ->toolbarActions([BulkAction::make('remove')->color('danger')->requiresConfirmation()->action(fn (Collection $records) => $records->each->delete())]);
     }
 }

@@ -1,0 +1,517 @@
+{
+ "name": "Mentorship Hour – presenter topic selection and profile",
+ "slug": "mentorship-hour-presenter",
+ "submit_label": "Send my application",
+ "success_message": "Thank you. Your application has been received and the hours you chose are held while ACPM reviews it. ACPM will confirm your topic, date and arrangement.",
+ "notify_emails": [],
+ "is_active": true,
+ "settings": {
+  "intro": "2027 Candidate Mentorship Hour: mentor / presenter topic selection and profile form.",
+  "drafts": true,
+  "remember": false,
+  "account": "required",
+  "redirect_url": null,
+  "rules": [],
+  "eligibility": {
+   "who": "members",
+   "grades": [],
+   "committee": true,
+   "message": "Presenting is strictly for ACPM full members and ACPM committee members."
+  }
+ },
+ "fields": [
+  {
+   "type": "step",
+   "label": "Before you start",
+   "description": "Share your experience. Shape professional thinking. Help candidates prepare for professional practice."
+  },
+  {
+   "type": "paragraph",
+   "label": "Programme overview",
+   "help": "The ACPM Candidate Mentorship Hour is an industry-led development initiative focused on the transition from candidate to professional. Experienced practitioners are invited to share practical experience, real project examples, professional judgement and lessons learned, while engaging directly with candidates.\n\nThe programme runs on scheduled Tuesdays from 2 February to 2 November 2027, 13h00–15h00 SAST. The approved calendar contains 37 sessions and has been adjusted for the South African public holiday and Easter period.\n\nTopic and session allocations are made on a first-come, first-served basis, subject to topic relevance, programme balance and slot availability. Sending this form shows your interest and does not, by itself, confirm a booking. ACPM will confirm the allocation and final session arrangements."
+  },
+  {
+   "type": "step",
+   "label": "1. Presenter details"
+  },
+  {
+   "type": "text",
+   "label": "Full name and surname",
+   "name": "full_name",
+   "width": "half",
+   "required": true
+  },
+  {
+   "type": "text",
+   "label": "Professional designation / title (SACPCMP and ACPM)",
+   "name": "designation",
+   "width": "half",
+   "required": true
+  },
+  {
+   "type": "text",
+   "label": "Professional registration category and number (SACPCMP and ACPM)",
+   "name": "registration",
+   "width": "half",
+   "required": true
+  },
+  {
+   "type": "text",
+   "label": "Organisation / employer",
+   "name": "organisation",
+   "width": "half",
+   "required": true,
+   "save_to": "company"
+  },
+  {
+   "type": "text",
+   "label": "Current position",
+   "name": "position",
+   "width": "half",
+   "required": true
+  },
+  {
+   "type": "text",
+   "label": "Primary area(s) of expertise",
+   "name": "expertise",
+   "width": "half",
+   "required": true
+  },
+  {
+   "type": "email",
+   "label": "Email address",
+   "name": "email",
+   "width": "half",
+   "required": true,
+   "save_to": "email"
+  },
+  {
+   "type": "tel",
+   "label": "Contact number",
+   "name": "phone",
+   "width": "half",
+   "required": true,
+   "save_to": "phone"
+  },
+  {
+   "type": "url",
+   "label": "LinkedIn profile URL (optional)",
+   "name": "linkedin",
+   "width": "half"
+  },
+  {
+   "type": "step",
+   "label": "2. Biography and photograph",
+   "description": "Candidates will use this information to become familiar with you before the session. ACPM will also use the approved biography and photograph to introduce and promote presenters through its programme communications and social media channels."
+  },
+  {
+   "type": "textarea",
+   "label": "Presenter biography (maximum 250 words)",
+   "name": "biography",
+   "required": true,
+   "max_length": 1800,
+   "help": "Please write in the third person where possible. Include your current role, professional background, relevant qualifications and registration, areas of expertise, significant project or industry experience, leadership experience and any other information that will help candidates understand the perspective you bring. Keep the biography engaging and accessible to an emerging professional audience."
+  },
+  {
+   "type": "file",
+   "label": "Photograph",
+   "name": "photo",
+   "required": true,
+   "max_files": 1,
+   "max_mb": 10,
+   "accept": "jpg, jpeg, png",
+   "help": "A recent, high-resolution professional head-and-shoulders photograph (JPG or PNG)."
+  },
+  {
+   "type": "checkbox",
+   "label": "I confirm that I have the right to provide this photograph for the uses I select in Section 7.",
+   "name": "photo_rights",
+   "required": true
+  },
+  {
+   "type": "step",
+   "label": "3. Topic selection",
+   "description": "Select a topic from the approved programme calendar or propose a topic of your own. Topics should help candidates understand professional-level expectations, learn from practical experience and/or address development gaps that candidates may have identified in their Individual Development Plans (IDPs)."
+  },
+  {
+   "type": "radio",
+   "label": "Your topic",
+   "name": "topic_route",
+   "required": true,
+   "options": "I would like to select a topic already listed in the ACPM 2027 programme calendar.\nI would like to propose a new or customised topic relevant to the programme."
+  },
+  {
+   "type": "sessions",
+   "label": "Preferred session date(s) and topic",
+   "name": "sessions",
+   "course": "candidate-mentorship-hour",
+   "max": 3,
+   "include_reserve": true,
+   "show_taken": true,
+   "required": true,
+   "show_if": [
+    {
+     "field": "topic_route",
+     "operator": "is",
+     "value": "I would like to select a topic already listed in the ACPM 2027 programme calendar."
+    }
+   ],
+   "help": "Subject to availability. You may choose up to three, in order of preference. Each Tuesday has two linked one-hour topics: you may offer both hours or one (Section 5)."
+  },
+  {
+   "type": "text",
+   "label": "Proposed topic title",
+   "name": "proposed_topic",
+   "required": true,
+   "show_if": [
+    {
+     "field": "topic_route",
+     "operator": "is",
+     "value": "I would like to propose a new or customised topic relevant to the programme."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "label": "Preferred date(s), if any",
+   "name": "proposed_dates",
+   "show_if": [
+    {
+     "field": "topic_route",
+     "operator": "is",
+     "value": "I would like to propose a new or customised topic relevant to the programme."
+    }
+   ],
+   "help": "Subject to availability."
+  },
+  {
+   "type": "text",
+   "label": "Proposed alternative title (if applicable)",
+   "name": "alternative_title"
+  },
+  {
+   "type": "checkboxes",
+   "label": "Relevant practice area (tick all that apply)",
+   "name": "practice_areas",
+   "required": true,
+   "options": "Construction Project Management\nConstruction Management\nProperty Development\nInfrastructure Development\nCross-cutting / applicable across more than one area"
+  },
+  {
+   "type": "step",
+   "label": "4. Session content and candidate value",
+   "description": "Please give enough information for ACPM to assess the topic, align it with candidate needs and prepare the programme."
+  },
+  {
+   "type": "textarea",
+   "label": "Brief session overview / abstract (approximately 100–150 words)",
+   "name": "overview",
+   "required": true,
+   "max_length": 1500
+  },
+  {
+   "type": "textarea",
+   "label": "What should candidates understand or be able to do differently after this session?",
+   "name": "outcomes",
+   "required": true
+  },
+  {
+   "type": "textarea",
+   "label": "Which professional expectations, competencies or development gaps will the session address?",
+   "name": "competencies",
+   "required": true
+  },
+  {
+   "type": "textarea",
+   "label": "What practical project examples, case studies or lessons learned will you share?",
+   "name": "examples",
+   "required": true
+  },
+  {
+   "type": "textarea",
+   "label": "How will you engage candidates (e.g. discussion, questions, scenario, demonstration, exercise)?",
+   "name": "engagement",
+   "required": true
+  },
+  {
+   "type": "textarea",
+   "label": "Are there any prerequisites or preparation candidates should complete?",
+   "name": "prerequisites"
+  },
+  {
+   "type": "step",
+   "label": "5. Two-hour session arrangement",
+   "description": "Each Tuesday programme slot is two hours: 13h00–15h00 SAST. You may deliver the full two-hour session yourself, or share the slot with a co-presenter. If sharing, please indicate the proposed division of the two hours and give the co-presenter's details where known."
+  },
+  {
+   "type": "radio",
+   "label": "Your preferred delivery arrangement",
+   "name": "arrangement",
+   "required": true,
+   "options": "Option A – I will facilitate the full two-hour session (13h00–15h00).\nOption B – I will facilitate the first hour (13h00–14h00) and a co-presenter that I will arrange will facilitate the second hour (14h00–15h00).\nOption C – A co-presenter that I will arrange will facilitate the first hour (13h00–14h00) and I will facilitate the second hour (14h00–15h00).\nOption D – I would like to share the two-hour session with a co-presenter but would appreciate ACPM assisting with the pairing.\nOption E – I am available to present for one hour only."
+  },
+  {
+   "type": "radio",
+   "label": "If one hour only, preferred slot",
+   "name": "one_hour_slot",
+   "required": true,
+   "options": "13h00–14h00\n14h00–15h00",
+   "show_if": [
+    {
+     "field": "arrangement",
+     "operator": "is",
+     "value": "Option E – I am available to present for one hour only."
+    }
+   ]
+  },
+  {
+   "type": "textarea",
+   "label": "How should the two-hour topic be divided into the two learning blocks?",
+   "name": "division",
+   "show_if": [
+    {
+     "field": "arrangement",
+     "operator": "is_not",
+     "value": "Option E – I am available to present for one hour only."
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "label": "Co-presenter details",
+   "help": "If you do not yet have a co-presenter, ACPM may consider pairing you with another practitioner or specialist so that both hours form one coherent session. Any pairing will be confirmed with you before the programme is finalised.",
+   "show_if": [
+    {
+     "field": "arrangement",
+     "operator": "any_of",
+     "value": "Option B – I will facilitate the first hour (13h00–14h00) and a co-presenter that I will arrange will facilitate the second hour (14h00–15h00).\nOption C – A co-presenter that I will arrange will facilitate the first hour (13h00–14h00) and I will facilitate the second hour (14h00–15h00)."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "label": "Co-presenter's full name",
+   "name": "co_name",
+   "width": "half",
+   "required": true,
+   "show_if": [
+    {
+     "field": "arrangement",
+     "operator": "any_of",
+     "value": "Option B – I will facilitate the first hour (13h00–14h00) and a co-presenter that I will arrange will facilitate the second hour (14h00–15h00).\nOption C – A co-presenter that I will arrange will facilitate the first hour (13h00–14h00) and I will facilitate the second hour (14h00–15h00)."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "label": "Designation / professional registration",
+   "name": "co_designation",
+   "width": "half",
+   "show_if": [
+    {
+     "field": "arrangement",
+     "operator": "any_of",
+     "value": "Option B – I will facilitate the first hour (13h00–14h00) and a co-presenter that I will arrange will facilitate the second hour (14h00–15h00).\nOption C – A co-presenter that I will arrange will facilitate the first hour (13h00–14h00) and I will facilitate the second hour (14h00–15h00)."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "label": "Organisation / position",
+   "name": "co_organisation",
+   "width": "half",
+   "show_if": [
+    {
+     "field": "arrangement",
+     "operator": "any_of",
+     "value": "Option B – I will facilitate the first hour (13h00–14h00) and a co-presenter that I will arrange will facilitate the second hour (14h00–15h00).\nOption C – A co-presenter that I will arrange will facilitate the first hour (13h00–14h00) and I will facilitate the second hour (14h00–15h00)."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "label": "Email address and contact number",
+   "name": "co_contact",
+   "width": "half",
+   "show_if": [
+    {
+     "field": "arrangement",
+     "operator": "any_of",
+     "value": "Option B – I will facilitate the first hour (13h00–14h00) and a co-presenter that I will arrange will facilitate the second hour (14h00–15h00).\nOption C – A co-presenter that I will arrange will facilitate the first hour (13h00–14h00) and I will facilitate the second hour (14h00–15h00)."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "label": "Proposed contribution / topic for their hour",
+   "name": "co_topic",
+   "show_if": [
+    {
+     "field": "arrangement",
+     "operator": "any_of",
+     "value": "Option B – I will facilitate the first hour (13h00–14h00) and a co-presenter that I will arrange will facilitate the second hour (14h00–15h00).\nOption C – A co-presenter that I will arrange will facilitate the first hour (13h00–14h00) and I will facilitate the second hour (14h00–15h00)."
+    }
+   ]
+  },
+  {
+   "type": "radio",
+   "label": "Have they agreed to participate?",
+   "name": "co_agreed",
+   "options": "Yes\nNo\nTo be confirmed",
+   "show_if": [
+    {
+     "field": "arrangement",
+     "operator": "any_of",
+     "value": "Option B – I will facilitate the first hour (13h00–14h00) and a co-presenter that I will arrange will facilitate the second hour (14h00–15h00).\nOption C – A co-presenter that I will arrange will facilitate the first hour (13h00–14h00) and I will facilitate the second hour (14h00–15h00)."
+    }
+   ]
+  },
+  {
+   "type": "step",
+   "label": "6. Presentation and supporting material"
+  },
+  {
+   "type": "checkboxes",
+   "label": "How you will present",
+   "name": "materials_plan",
+   "options": "I intend to use a PowerPoint presentation.\nI intend to use a case study, project example, diagram or demonstration.\nI will provide supplementary reading or reference material.\nI will facilitate the session primarily through discussion and practical engagement."
+  },
+  {
+   "type": "file",
+   "label": "Presentation or material, if available",
+   "name": "materials",
+   "max_files": 5,
+   "max_mb": 25,
+   "accept": "pdf, pptx, docx, xlsx, jpg, png",
+   "help": "PDF works best: it is shown page by page on the Training Hub."
+  },
+  {
+   "type": "textarea",
+   "label": "Any technical or facilitation requirements",
+   "name": "technical"
+  },
+  {
+   "type": "paragraph",
+   "label": "ACPM Training Hub – materials and recordings",
+   "help": "Sessions will be recorded and hosted on the ACPM Training Hub so candidates can revisit the learning. Where you provide PowerPoint slides or supplementary material, these may also be hosted on the Training Hub. Candidates will have online viewing access only: recordings and presenter materials will not be made downloadable. Please ensure that you have permission to share all material and that confidential, personal or commercially sensitive information is removed or appropriately anonymised."
+  },
+  {
+   "type": "step",
+   "label": "7. Consent and permissions",
+   "description": "Please read each statement and give your answer."
+  },
+  {
+   "type": "radio",
+   "label": "I consent to my session being recorded for candidate learning and subsequently hosted on the ACPM Training Hub for online viewing.",
+   "name": "consent_recording",
+   "required": true,
+   "options": "Yes\nNo"
+  },
+  {
+   "type": "radio",
+   "label": "I consent to ACPM hosting the PowerPoint presentation and/or supplementary material I provide on the ACPM Training Hub for online viewing, without candidate download access.",
+   "name": "consent_materials",
+   "required": true,
+   "options": "Yes\nNo"
+  },
+  {
+   "type": "radio",
+   "label": "I consent to ACPM using my submitted photograph and 250-word biography to introduce me to candidates and promote the programme through ACPM communication channels and social media.",
+   "name": "consent_profile",
+   "required": true,
+   "options": "Yes\nNo"
+  },
+  {
+   "type": "radio",
+   "label": "I confirm that materials I submit are mine or that I have the necessary permissions for ACPM to host them for the stated programme purposes.",
+   "name": "consent_permissions",
+   "required": true,
+   "options": "Yes\nNo"
+  },
+  {
+   "type": "textarea",
+   "label": "Restrictions / conditions / additional comments",
+   "name": "restrictions",
+   "help": "If you have any restrictions or conditions relating to recording, photography, presentation material or public promotion, please explain them so that ACPM can discuss these with you before confirming the session."
+  },
+  {
+   "type": "step",
+   "label": "8. CPD validation and presenter confirmation"
+  },
+  {
+   "type": "paragraph",
+   "label": "CPD and your contribution letter",
+   "help": "The ACPM 2027 Candidate Mentorship Hour Programme has been validated for CPD by the South African Council for the Project and Construction Management Professions (SACPCMP). ACPM will provide presenters with a formal letter confirming the number of sessions they have delivered through the programme. The letter will record the presenter's contribution and session count.\n\nTopic and session allocations will be made on a first-come, first-served basis, subject to topic relevance, programme balance and slot availability. Submission of this form indicates interest and does not, by itself, confirm a booking. ACPM will communicate the allocation and final session arrangements."
+  },
+  {
+   "type": "text",
+   "label": "Presenter full name (as your signature)",
+   "name": "signature_name",
+   "required": true
+  },
+  {
+   "type": "checkbox",
+   "label": "I confirm that the information in this form is correct, and I understand that sending it does not by itself confirm a booking.",
+   "name": "declaration",
+   "required": true
+  },
+  {
+   "type": "step",
+   "label": "9. ACPM administration only",
+   "audience": "staff"
+  },
+  {
+   "audience": "staff",
+   "type": "radio",
+   "label": "Topic approved",
+   "name": "admin_topic",
+   "options": "Yes\nAmendments requested\nAlternative topic"
+  },
+  {
+   "audience": "staff",
+   "type": "text",
+   "label": "Session date confirmed",
+   "name": "admin_date"
+  },
+  {
+   "audience": "staff",
+   "type": "radio",
+   "label": "Delivery arrangement",
+   "name": "admin_arrangement",
+   "options": "One presenter / 2 hours\nTwo presenters / 1 hour each"
+  },
+  {
+   "audience": "staff",
+   "type": "radio",
+   "label": "Co-presenter confirmed (if applicable)",
+   "name": "admin_co",
+   "options": "Yes\nNo\nACPM to arrange"
+  },
+  {
+   "audience": "staff",
+   "type": "radio",
+   "label": "Photo and biography received",
+   "name": "admin_profile",
+   "options": "Yes\nNo"
+  },
+  {
+   "audience": "staff",
+   "type": "radio",
+   "label": "Presentation material received",
+   "name": "admin_material",
+   "options": "Yes\nNo\nNot applicable"
+  },
+  {
+   "audience": "staff",
+   "type": "radio",
+   "label": "Recording / material permissions checked",
+   "name": "admin_permissions",
+   "options": "Yes\nFollow-up required"
+  },
+  {
+   "audience": "staff",
+   "type": "text",
+   "label": "Presenter certificate / contribution letter record",
+   "name": "admin_record"
+  }
+ ]
+}

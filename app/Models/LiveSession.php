@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Candidacy\Track;
+use App\Services\ProgrammeSessions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,7 +12,14 @@ class LiveSession extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'cpd_credits' => 'float'];
+    protected $casts = ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'cpd_credits' => 'float', 'accepts_presenters' => 'boolean'];
+
+    public const STATUSES = ['scheduled' => 'Scheduled', 'cancelled' => 'Cancelled'];
+
+    protected static function booted(): void
+    {
+        static::saved(fn (LiveSession $s) => app(ProgrammeSessions::class)->syncCandidacy($s));
+    }
 
     public function course(): BelongsTo
     {
@@ -20,6 +29,32 @@ class LiveSession extends Model
     public function attendance(): HasMany
     {
         return $this->hasMany(SessionAttendance::class);
+    }
+
+    public function presenters(): HasMany
+    {
+        return $this->hasMany(SessionPresenter::class)->orderBy('sort')->orderBy('id');
+    }
+
+    public function registrations(): HasMany
+    {
+        return $this->hasMany(SessionRegistration::class);
+    }
+
+    public function lesson(): BelongsTo
+    {
+        return $this->belongsTo(Lesson::class);
+    }
+
+    public function candidacyTrack(): BelongsTo
+    {
+        return $this->belongsTo(Track::class, 'candidacy_track_id');
+    }
+
+    /** The two topics, or the title. */
+    public function topicsLabel(): string
+    {
+        return collect([$this->topic_one, $this->topic_two])->filter()->implode(' / ') ?: $this->title;
     }
 
     public function toIcs(): string
