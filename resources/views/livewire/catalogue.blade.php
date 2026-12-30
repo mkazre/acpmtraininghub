@@ -71,11 +71,21 @@
                     @forelse($courses as $course)
                         <x-course-card :course="$course" :index="$loop->index" wire:key="c{{ $course->id }}" />
                     @empty
+                        @if($current && ! $current->courses_count)
+                            {{-- a category with nothing published yet: shown until its first programme is published --}}
+                            <div class="col-span-full card p-12 text-center flex flex-col items-center gap-3">
+                                <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="text-acpm-gold"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                                <p class="font-heading text-[26px] font-semibold m-0">{{ setting('coming_soon_title', 'Coming Soon') ?: 'Coming Soon' }}</p>
+                                @if($text = setting('coming_soon_text', 'New programmes in this category are on the way. Please check back soon.'))<p class="text-acpm-muted m-0 max-w-[460px]">{{ $text }}</p>@endif
+                                <button type="button" wire:click="clear" class="btn btn-outline btn-sm mt-2">See all programmes</button>
+                            </div>
+                        @else
                         <div class="col-span-full card p-10 text-center">
                             <p class="font-heading text-[22px] font-semibold m-0">No programmes found</p>
                             <p class="text-acpm-muted mt-2 mb-5">Try a different search term or clear your filters.</p>
                             <button type="button" wire:click="clear" class="btn btn-outline btn-sm">Clear filters</button>
                         </div>
+                        @endif
                     @endforelse
                 </div>
                 {{ $courses->links('components.pagination') }}

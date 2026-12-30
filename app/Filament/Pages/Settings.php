@@ -57,6 +57,7 @@ class Settings extends Page
         'eft_enabled' => true, 'eft_instructions' => null,
         'copy_protection' => true, 'protect_no_copy' => true, 'protect_no_print' => true, 'protect_watermark' => true, 'protect_devtools' => true, 'protect_stamp_pdfs' => true, 'single_session' => true,
         'video_quality' => '720',
+        'coming_soon_title' => 'Coming Soon', 'coming_soon_text' => 'New programmes in this category are on the way. Please check back soon.',
         'disabled_notifications' => [],
         'google_analytics_id' => null, 'global_css' => null, 'robots_txt' => null, 'discourage_search' => false, 'cookie_consent' => true, 'a11y_toolbar' => true,
         'maintenance_mode' => false, 'maintenance_message' => 'The Training Hub is being upgraded. Please check back shortly.',
@@ -108,6 +109,9 @@ class Settings extends Page
                     Toggle::make('moderate_discussions')->label('Hold new comments for approval'),
                     Toggle::make('auto_approve_reviews')->label('Publish reviews without approval'),
                     Toggle::make('gifting_enabled')->label('Allow buying programmes as gifts'),
+                    TextInput::make('coming_soon_title')->label('Empty category heading')->placeholder('Coming Soon')
+                        ->helperText('Shown on the programmes page for a category with no published programmes. It disappears once one is published.'),
+                    TextInput::make('coming_soon_text')->label('Empty category message')->placeholder('Leave empty for no message'),
                 ]),
                 Tab::make('Payments')->icon(Heroicon::OutlinedCreditCard)->columns(2)->schema([
                     CheckboxList::make('payment_gateways')->label('Active payment methods')->options([
