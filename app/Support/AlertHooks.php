@@ -25,6 +25,7 @@ use App\Models\Refund;
 use App\Models\Review;
 use App\Models\TokenBatch;
 use App\Models\User;
+use App\Services\Candidacy\CandidacyService;
 use App\Services\CompanyService;
 use App\Services\StaffAlertChecks;
 use App\Services\StaffAlerts;
@@ -72,6 +73,7 @@ class AlertHooks
             $seen = rescue(fn () => setting('scheduler_seen_at'), null, false);
             if ((! $seen || Carbon::parse($seen)->lt(now()->subMinutes(15))) && rescue(fn () => Cache::add('staff-alerts-visit', 1, 300), false, false)) {
                 $alerts->tick();
+                rescue(fn () => app(CandidacyService::class)->dailyReminders(), null, false);
             }
             if (rescue(fn () => Cache::add('staff-alerts-watch', 1, 900), false, false)) {
                 rescue(fn () => app(StaffAlertChecks::class)->watch(), null, false);
@@ -330,7 +332,7 @@ class AlertHooks
     private static function marketing(): void
     {
         self::on(FormSubmission::class, 'created', function (FormSubmission $s) {
-            $answers = collect($s->form ? FormEngine::readable($s->form, (array) $s->data) : [])->filter(fn ($v) => $v !== '')->map(fn ($v, $k) => $k.': '.$v);
+            $answers = collect($s->form ? FormEngine::readable($s->form, (array) $s->data, (array) $s->files) : [])->filter(fn ($v) => $v !== '')->map(fn ($v, $k) => $k.': '.$v);
             $email = $s->data['email'] ?? $s->user?->email;
             self::raise('form', 'Website form: '.$s->form?->name, $answers->values()->all(), url('/admin/form-definitions/'.$s->form_definition_id.'/edit'), [
                 'reply_to' => is_string($email) ? $email : null,

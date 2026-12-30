@@ -6,12 +6,14 @@ use App\Http\Controllers\Admin\BuilderController;
 use App\Http\Controllers\Admin\MaterialPagesController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\RegistrationController;
+use App\Http\Controllers\Candidacy\CandidacyController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\FormController;
+use App\Http\Controllers\FormFileController;
 use App\Http\Controllers\GlueUpController;
 use App\Http\Controllers\GroupLeaderController;
 use App\Http\Controllers\InsightController;
@@ -163,6 +165,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/{company}/quote', [CompanyController::class, 'quote'])->middleware('throttle:5,1,post-quote:')->name('quote');
         Route::get('/{company}/export', [CompanyController::class, 'export'])->name('export');
     });
+
+    // Structured Candidacy Programme: the candidate's own case, and the workspace of mentors and workplace supervisors
+    Route::get('/my-learning/candidacy', [CandidacyController::class, 'show'])->name('candidacy.show');
+    Route::get('/my-learning/candidacy/pack', [CandidacyController::class, 'pack'])->middleware('throttle:10,1,get-candidacy-pack:')->name('candidacy.pack');
+    Route::get('/candidacy/workspace', [CandidacyController::class, 'workspace'])->name('candidacy.workspace');
+    Route::get('/candidacy/workspace/{candidate:reference}', [CandidacyController::class, 'case'])->name('candidacy.case');
+    Route::get('/candidacy/files/{type}/{id}/{file}', [CandidacyController::class, 'file'])->whereIn('type', ['evidence', 'council'])->whereNumber('id')->name('candidacy.file');
+    Route::get('/candidacy/cases/{candidate:reference}/pack', [CandidacyController::class, 'casePack'])->middleware('throttle:10,1,get-candidacy-pack:')->name('candidacy.case-pack');
+    Route::get('/form-files/{submission}/{file}', [FormFileController::class, 'show'])->name('form-files.show');
 
     Route::get('/my-learning/team', [GroupLeaderController::class, 'index'])->name('team.index');
     Route::get('/my-learning/team/{group}', [GroupLeaderController::class, 'show'])->name('team.show');

@@ -1,0 +1,971 @@
+{
+ "name": "Form 01 — Candidate intake and registration profile",
+ "slug": "candidate-intake",
+ "submit_label": "Submit my intake form",
+ "success_message": "Thank you. Your intake form has been received. ACPM will verify your details and confirm your route. You can follow your progress under My candidacy.",
+ "notify_emails": [],
+ "is_active": true,
+ "settings": {
+  "intro": "Professional Registration Pathway: Construction Management (CM) and Construction Project Management (CPM).\nComplete this form before starting the IDP.",
+  "remember": true,
+  "drafts": true,
+  "account": "required",
+  "redirect_url": "/my-learning/candidacy",
+  "rules": []
+ },
+ "fields": [
+  {
+   "type": "step",
+   "label": "Before you start",
+   "description": "This is Form 01 of the Professional Registration Pathway for Construction Management (CM) and Construction Project Management (CPM). Complete it before starting your Individual Development Plan (IDP)."
+  },
+  {
+   "type": "paragraph",
+   "label": "How to complete this form",
+   "help": "Complete Sections A, D and E, and the registration section that applies to you (B or C). The form shows only the sections that apply to your answers.\n\nWhere you know a date, enter it. If a date is approximate, tick \"approximate\" next to it.\n\nUse \"Add another\" for additional qualifications, jobs, projects, mentors or logbooks, and upload your files where asked.\n\nYou can save your answers and finish later: they are also saved each time you go to the next step."
+  },
+  {
+   "type": "step",
+   "label": "A. Profile and qualifications"
+  },
+  {
+   "type": "text",
+   "label": "First name",
+   "name": "first_name",
+   "width": "half",
+   "required": true,
+   "save_to": "first_name"
+  },
+  {
+   "type": "text",
+   "label": "Surname",
+   "name": "last_name",
+   "width": "half",
+   "required": true,
+   "save_to": "last_name"
+  },
+  {
+   "type": "email",
+   "label": "Email address",
+   "name": "email",
+   "width": "half",
+   "required": true,
+   "save_to": "email"
+  },
+  {
+   "type": "tel",
+   "label": "Mobile number",
+   "name": "mobile",
+   "width": "half",
+   "required": true,
+   "save_to": "phone"
+  },
+  {
+   "type": "password",
+   "label": "Create a password",
+   "name": "password",
+   "help": "Only for visitors who do not have an account yet."
+  },
+  {
+   "type": "text",
+   "label": "ACPM membership number",
+   "name": "membership_number",
+   "width": "half",
+   "save_to": "member_no",
+   "help": "Leave empty if you are not a member yet."
+  },
+  {
+   "type": "text",
+   "label": "ACPM membership category",
+   "name": "membership_category",
+   "width": "half",
+   "save_to": "membership_grade"
+  },
+  {
+   "type": "select",
+   "label": "ACPM membership status",
+   "name": "membership_status",
+   "width": "half",
+   "options": "Active member\nMembership lapsed\nApplication in progress\nNot a member"
+  },
+  {
+   "type": "radio",
+   "label": "Intended stream",
+   "name": "intended_stream",
+   "required": true,
+   "case_field": "stream_claimed",
+   "options": "CM\nCPM\nUnsure",
+   "help": "CM: Construction Management. CPM: Construction Project Management."
+  },
+  {
+   "type": "text",
+   "label": "Current employer",
+   "name": "employer",
+   "width": "half",
+   "required": true,
+   "case_field": "employer"
+  },
+  {
+   "type": "text",
+   "label": "Job title",
+   "name": "job_title",
+   "width": "half",
+   "required": true,
+   "case_field": "job_title"
+  },
+  {
+   "type": "select",
+   "label": "Province",
+   "name": "province",
+   "width": "half",
+   "required": true,
+   "case_field": "province",
+   "options": "Eastern Cape\nFree State\nGauteng\nKwaZulu-Natal\nLimpopo\nMpumalanga\nNorth West\nNorthern Cape\nWestern Cape\nOutside South Africa"
+  },
+  {
+   "type": "textarea",
+   "label": "Preferred outcome from the programme",
+   "name": "preferred_outcome",
+   "required": true
+  },
+  {
+   "type": "heading",
+   "label": "Qualifications",
+   "help": "List each relevant qualification. Upload your certificates and transcripts with each one."
+  },
+  {
+   "type": "group",
+   "label": "Qualifications",
+   "name": "qualifications",
+   "required": true,
+   "min_rows": 1,
+   "max_rows": 10,
+   "row_label": "Qualification",
+   "add_label": "Add another qualification",
+   "fields": [
+    {
+     "type": "text",
+     "label": "Qualification",
+     "name": "qualification",
+     "required": true,
+     "width": "half"
+    },
+    {
+     "type": "text",
+     "label": "Institution",
+     "name": "institution",
+     "required": true,
+     "width": "half"
+    },
+    {
+     "type": "date",
+     "label": "Date awarded",
+     "name": "date_awarded",
+     "approx": true,
+     "width": "half"
+    },
+    {
+     "type": "select",
+     "label": "NQF level",
+     "name": "nqf_level",
+     "width": "half",
+     "options": "NQF 5\nNQF 6\nNQF 7\nNQF 8\nNQF 9\nNQF 10\nNot known"
+    },
+    {
+     "type": "number",
+     "label": "Credits (if known)",
+     "name": "credits",
+     "width": "half"
+    },
+    {
+     "type": "file",
+     "label": "Certificate, transcript and recognition evidence",
+     "name": "evidence",
+     "max_files": 5,
+     "max_mb": 10,
+     "accept": "pdf, jpg, jpeg, png, doc, docx"
+    }
+   ]
+  },
+  {
+   "type": "file",
+   "label": "Current CV",
+   "name": "cv",
+   "required": true,
+   "max_files": 1,
+   "max_mb": 10,
+   "accept": "pdf, doc, docx",
+   "show_if": [
+    {
+     "field": "cv_later",
+     "operator": "empty",
+     "value": ""
+    }
+   ]
+  },
+  {
+   "type": "checkbox",
+   "label": "I cannot upload my CV now and will send it to ACPM",
+   "name": "cv_later",
+   "follow_up": "Obtain the candidate's CV"
+  },
+  {
+   "type": "file",
+   "label": "Council evaluation, RPL or recognition correspondence, and SAQA evaluation (if applicable)",
+   "name": "recognition_files",
+   "max_files": 10,
+   "max_mb": 10
+  },
+  {
+   "type": "radio",
+   "label": "Council (SACPCMP) registration status",
+   "name": "council_status",
+   "required": true,
+   "case_field": "council_status_claimed",
+   "options": "Currently registered\nPreviously registered\nNever registered\nUnsure"
+  },
+  {
+   "type": "textarea",
+   "label": "Anything ACPM should know about your Council status",
+   "name": "council_status_note"
+  },
+  {
+   "type": "textarea",
+   "label": "Any existing application reference, category, date and outcome",
+   "name": "existing_application"
+  },
+  {
+   "type": "paragraph",
+   "label": "Not sure of your status?",
+   "help": "ACPM will check your Council status with you and advise on the next step. You can still plan your development while this is confirmed.",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "is",
+     "value": "Unsure"
+    }
+   ]
+  },
+  {
+   "type": "step",
+   "label": "B. Current or previous SACPCMP registration",
+   "description": "Enter the candidate category shown on your Council record. If the record shows a different Council category, identify it so ACPM can advise on the appropriate referral."
+  },
+  {
+   "type": "select",
+   "label": "Category on your Council record",
+   "name": "council_category",
+   "width": "half",
+   "required": true,
+   "case_field": "council_category",
+   "options": "Candidate Construction Manager\nCandidate Construction Project Manager\nA different Council category",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "any_of",
+     "value": "Currently registered\nPreviously registered"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "label": "Which category?",
+   "name": "council_category_other",
+   "width": "half",
+   "required": true,
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "any_of",
+     "value": "Currently registered\nPreviously registered"
+    },
+    {
+     "field": "council_category",
+     "operator": "is",
+     "value": "A different Council category"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "label": "SACPCMP registration number",
+   "name": "registration_number",
+   "width": "half",
+   "required": true,
+   "case_field": "registration_number",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "any_of",
+     "value": "Currently registered\nPreviously registered"
+    }
+   ]
+  },
+  {
+   "type": "date",
+   "label": "First registration date",
+   "name": "first_registration_date",
+   "width": "half",
+   "approx": true,
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "any_of",
+     "value": "Currently registered\nPreviously registered"
+    }
+   ]
+  },
+  {
+   "type": "radio",
+   "label": "Current registration status",
+   "name": "registration_current_status",
+   "required": true,
+   "options": "Active\nNot active",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "any_of",
+     "value": "Currently registered\nPreviously registered"
+    }
+   ]
+  },
+  {
+   "type": "daterange",
+   "label": "Current (or last) registration period",
+   "name": "current_period",
+   "from_label": "Period start",
+   "to_label": "Expiry",
+   "approx": true,
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "any_of",
+     "value": "Currently registered\nPreviously registered"
+    }
+   ]
+  },
+  {
+   "type": "date",
+   "label": "Last active date",
+   "name": "last_active_date",
+   "width": "half",
+   "approx": true,
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "any_of",
+     "value": "Currently registered\nPreviously registered"
+    },
+    {
+     "field": "registration_current_status",
+     "operator": "is",
+     "value": "Not active"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "label": "Total time actively registered",
+   "name": "total_active_time",
+   "width": "half",
+   "placeholder": "e.g. 2 years 5 months",
+   "help": "Years and months, excluding gaps.",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "any_of",
+     "value": "Currently registered\nPreviously registered"
+    }
+   ]
+  },
+  {
+   "type": "file",
+   "label": "Registration certificate and current status or Council correspondence",
+   "name": "registration_files",
+   "max_files": 10,
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "any_of",
+     "value": "Currently registered\nPreviously registered"
+    }
+   ]
+  },
+  {
+   "type": "textarea",
+   "label": "Most recent renewal or annual fee record, and any action outstanding",
+   "name": "renewal_record",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "any_of",
+     "value": "Currently registered\nPreviously registered"
+    }
+   ]
+  },
+  {
+   "type": "file",
+   "label": "Renewal or annual fee record (if available)",
+   "name": "renewal_files",
+   "max_files": 5,
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "any_of",
+     "value": "Currently registered\nPreviously registered"
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "label": "Registration gaps",
+   "name": "registration_gaps",
+   "min_rows": 0,
+   "max_rows": 10,
+   "row_label": "Gap",
+   "add_label": "Add a registration gap",
+   "help": "Add each period when you were not actively registered.",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "any_of",
+     "value": "Currently registered\nPreviously registered"
+    }
+   ],
+   "fields": [
+    {
+     "type": "daterange",
+     "label": "Gap dates",
+     "name": "gap",
+     "required": true,
+     "approx": true
+    },
+    {
+     "type": "duration",
+     "label": "Duration",
+     "name": "gap_duration",
+     "from_field": "gap",
+     "to_field": "gap.to"
+    },
+    {
+     "type": "textarea",
+     "label": "Reason and Council outcome",
+     "name": "gap_reason"
+    },
+    {
+     "type": "textarea",
+     "label": "Work or logbook activity during the gap, and evidence",
+     "name": "gap_activity"
+    },
+    {
+     "type": "file",
+     "label": "Evidence",
+     "name": "gap_files",
+     "max_files": 5
+    }
+   ]
+  },
+  {
+   "type": "step",
+   "label": "C. Never registered with SACPCMP"
+  },
+  {
+   "type": "date",
+   "label": "Relevant qualification award date",
+   "name": "award_date",
+   "width": "half",
+   "required": true,
+   "approx": true,
+   "live": true,
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "is",
+     "value": "Never registered"
+    }
+   ]
+  },
+  {
+   "type": "duration",
+   "label": "Time since award (to today)",
+   "name": "time_since_award",
+   "width": "half",
+   "from_field": "award_date",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "is",
+     "value": "Never registered"
+    }
+   ]
+  },
+  {
+   "type": "date",
+   "label": "Start of industry experience since award",
+   "name": "experience_start",
+   "width": "half",
+   "approx": true,
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "is",
+     "value": "Never registered"
+    }
+   ]
+  },
+  {
+   "type": "number",
+   "label": "Total months of industry experience",
+   "name": "experience_months",
+   "width": "half",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "is",
+     "value": "Never registered"
+    }
+   ]
+  },
+  {
+   "type": "textarea",
+   "label": "Industry experience since award",
+   "name": "experience_summary",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "is",
+     "value": "Never registered"
+    }
+   ]
+  },
+  {
+   "type": "textarea",
+   "label": "Reason for the delay between qualification and intended application",
+   "name": "delay_reason",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "is",
+     "value": "Never registered"
+    }
+   ]
+  },
+  {
+   "type": "textarea",
+   "label": "Previous attempt or pending application, barriers and support needed",
+   "name": "previous_attempt",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "is",
+     "value": "Never registered"
+    }
+   ]
+  },
+  {
+   "type": "paragraph",
+   "help": "ACPM records the elapsed period separately from actual industry experience. Where a first registration exists, ACPM may also record the interval between qualification and first registration. The interval is a planning measure.",
+   "show_if": [
+    {
+     "field": "council_status",
+     "operator": "is",
+     "value": "Never registered"
+    }
+   ]
+  },
+  {
+   "type": "step",
+   "label": "D. Employment, projects and mentorship",
+   "description": "Record your employment and project history in date order. Include work before Council registration, while active and during any gap. Identify your personal contribution and who can verify it."
+  },
+  {
+   "type": "group",
+   "label": "Employment and projects",
+   "name": "employment",
+   "required": true,
+   "min_rows": 1,
+   "max_rows": 25,
+   "row_label": "Position or project",
+   "add_label": "Add another job or project",
+   "fields": [
+    {
+     "type": "text",
+     "label": "Employer",
+     "name": "employer",
+     "required": true,
+     "width": "half"
+    },
+    {
+     "type": "text",
+     "label": "Your role",
+     "name": "role",
+     "required": true,
+     "width": "half"
+    },
+    {
+     "type": "daterange",
+     "label": "Employment dates",
+     "name": "employment_dates",
+     "required": true,
+     "approx": true,
+     "allow_present": true,
+     "present_label": "I still work here"
+    },
+    {
+     "type": "text",
+     "label": "Project",
+     "name": "project",
+     "width": "half"
+    },
+    {
+     "type": "text",
+     "label": "Work stage",
+     "name": "work_stage",
+     "width": "half",
+     "placeholder": "e.g. design development, construction, close-out"
+    },
+    {
+     "type": "daterange",
+     "label": "Project dates",
+     "name": "project_dates",
+     "approx": true,
+     "allow_present": true,
+     "to_optional": true
+    },
+    {
+     "type": "select",
+     "label": "Your Council registration at the time",
+     "name": "registration_at_time",
+     "options": "Before Council registration\nWhile actively registered\nDuring a registration gap\nNever registered",
+     "width": "half"
+    },
+    {
+     "type": "textarea",
+     "label": "Your tasks, responsibility and outcomes",
+     "name": "tasks",
+     "required": true
+    },
+    {
+     "type": "text",
+     "label": "Supervisor (name and contact)",
+     "name": "supervisor",
+     "width": "half"
+    },
+    {
+     "type": "text",
+     "label": "Evidence reference",
+     "name": "evidence_reference",
+     "width": "half"
+    },
+    {
+     "type": "file",
+     "label": "Evidence",
+     "name": "employment_files",
+     "max_files": 5
+    }
+   ]
+  },
+  {
+   "type": "heading",
+   "label": "Mentoring",
+   "help": "Describe formal and informal mentoring separately. Include internal and external mentors. Choose \"None\" if you have never been mentored."
+  },
+  {
+   "type": "group",
+   "label": "Mentoring",
+   "name": "mentoring",
+   "required": true,
+   "min_rows": 1,
+   "max_rows": 10,
+   "row_label": "Mentoring",
+   "add_label": "Add another mentor",
+   "fields": [
+    {
+     "type": "radio",
+     "label": "Type",
+     "name": "mentoring_type",
+     "required": true,
+     "options": "Formal\nInformal\nNone"
+    },
+    {
+     "type": "daterange",
+     "label": "Dates",
+     "name": "mentoring_dates",
+     "approx": true,
+     "allow_present": true,
+     "show_if": [
+      {
+       "field": "mentoring_type",
+       "operator": "is_not",
+       "value": "None"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "label": "Mentor",
+     "name": "mentor_name",
+     "width": "half",
+     "show_if": [
+      {
+       "field": "mentoring_type",
+       "operator": "is_not",
+       "value": "None"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "label": "Company",
+     "name": "mentor_company",
+     "width": "half",
+     "show_if": [
+      {
+       "field": "mentoring_type",
+       "operator": "is_not",
+       "value": "None"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "label": "Category",
+     "name": "mentor_category",
+     "width": "half",
+     "show_if": [
+      {
+       "field": "mentoring_type",
+       "operator": "is_not",
+       "value": "None"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "label": "Council number (if known)",
+     "name": "mentor_council_number",
+     "width": "half",
+     "show_if": [
+      {
+       "field": "mentoring_type",
+       "operator": "is_not",
+       "value": "None"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "label": "Frequency",
+     "name": "mentoring_frequency",
+     "width": "half",
+     "show_if": [
+      {
+       "field": "mentoring_type",
+       "operator": "is_not",
+       "value": "None"
+      }
+     ]
+    },
+    {
+     "type": "textarea",
+     "label": "Areas covered",
+     "name": "mentoring_areas",
+     "show_if": [
+      {
+       "field": "mentoring_type",
+       "operator": "is_not",
+       "value": "None"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "label": "Agreement, report or reference",
+     "name": "mentoring_evidence_reference",
+     "width": "half",
+     "show_if": [
+      {
+       "field": "mentoring_type",
+       "operator": "is_not",
+       "value": "None"
+      }
+     ]
+    },
+    {
+     "type": "file",
+     "label": "Evidence",
+     "name": "mentoring_files",
+     "max_files": 5,
+     "show_if": [
+      {
+       "field": "mentoring_type",
+       "operator": "is_not",
+       "value": "None"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "textarea",
+   "label": "Current workplace supervision and project exposure available",
+   "name": "current_supervision",
+   "required": true
+  },
+  {
+   "type": "textarea",
+   "label": "Support or external rotation needed",
+   "name": "support_needed"
+  },
+  {
+   "type": "step",
+   "label": "E. Logbooks and supporting evidence"
+  },
+  {
+   "type": "checkboxes",
+   "label": "Logbook status (choose all that apply)",
+   "name": "logbook_statuses",
+   "required": true,
+   "options": "Submitted to SACPCMP\nCompleted but never submitted\nPartly completed\nExperience gained but no logbook prepared\nNo relevant experience\nCouncil outcome unknown"
+  },
+  {
+   "type": "paragraph",
+   "help": "Add a row for every relevant period. Upload submitted or draft logbooks, proof of submission and Council feedback where available. Where you have experience without a logbook, identify the projects and the available contemporaneous records or verifier. Use project documents you are authorised to share."
+  },
+  {
+   "type": "group",
+   "label": "Logbook periods",
+   "name": "logbooks",
+   "min_rows": 1,
+   "max_rows": 20,
+   "row_label": "Period",
+   "add_label": "Add another period",
+   "show_if": [
+    {
+     "field": "logbook_statuses",
+     "operator": "is_not",
+     "value": "No relevant experience"
+    }
+   ],
+   "fields": [
+    {
+     "type": "daterange",
+     "label": "Period",
+     "name": "logbook_period",
+     "required": true,
+     "approx": true,
+     "allow_present": true
+    },
+    {
+     "type": "select",
+     "label": "Registration status at the time",
+     "name": "logbook_registration",
+     "width": "half",
+     "options": "Before Council registration\nWhile actively registered\nDuring a registration gap\nNever registered"
+    },
+    {
+     "type": "select",
+     "label": "Logbook state",
+     "name": "logbook_state",
+     "width": "half",
+     "options": "Submitted\nCompleted but not submitted\nPartly completed\nNo logbook (experience only)"
+    },
+    {
+     "type": "text",
+     "label": "Verifier",
+     "name": "logbook_verifier",
+     "width": "half"
+    },
+    {
+     "type": "date",
+     "label": "Submission date",
+     "name": "logbook_submission_date",
+     "width": "half"
+    },
+    {
+     "type": "text",
+     "label": "Council reference",
+     "name": "logbook_council_reference",
+     "width": "half"
+    },
+    {
+     "type": "text",
+     "label": "Outcome",
+     "name": "logbook_outcome",
+     "width": "half"
+    },
+    {
+     "type": "file",
+     "label": "Logbook, proof of submission or Council feedback",
+     "name": "logbook_files",
+     "max_files": 5
+    },
+    {
+     "type": "textarea",
+     "label": "Alternative evidence (projects, records or verifier, where there is no logbook)",
+     "name": "alternative_evidence"
+    }
+   ]
+  },
+  {
+   "type": "step",
+   "label": "Declaration"
+  },
+  {
+   "type": "checkbox",
+   "label": "I confirm that the information in this form is accurate.",
+   "name": "declaration",
+   "required": true
+  },
+  {
+   "type": "text",
+   "label": "Applicant name",
+   "name": "declaration_name",
+   "width": "half",
+   "required": true
+  },
+  {
+   "type": "date",
+   "label": "Date",
+   "name": "declaration_date",
+   "width": "half",
+   "required": true
+  },
+  {
+   "type": "step",
+   "label": "ACPM review before IDP release",
+   "description": "Filled in by ACPM. Record each historical period as active candidature, before registration or during an interruption. Track Council recognition separately. Hold statutory submission and upgrading steps until ACPM has confirmed the applicable Council status and route.",
+   "audience": "staff"
+  },
+  {
+   "type": "textarea",
+   "label": "Verified stream, ACPM membership and SACPCMP status / date checked",
+   "name": "review_verified",
+   "audience": "staff"
+  },
+  {
+   "type": "textarea",
+   "label": "Qualification review and applicable Council rules version",
+   "name": "review_qualifications",
+   "audience": "staff"
+  },
+  {
+   "type": "textarea",
+   "label": "Historical experience to assess / Council clarification needed",
+   "name": "review_history",
+   "audience": "staff"
+  },
+  {
+   "type": "textarea",
+   "label": "Missing evidence and due date",
+   "name": "review_missing",
+   "audience": "staff"
+  },
+  {
+   "type": "textarea",
+   "label": "Reviewer, date, route and next action",
+   "name": "review_next",
+   "audience": "staff"
+  }
+ ]
+}

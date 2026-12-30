@@ -63,6 +63,11 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
     public function canAccessPanel(Panel $panel): bool
     {
         // Group leaders are customers who bought team seats: they use My team on the website, never the admin
+        // The candidacy panel is for the people who run the Structured Candidacy Programme
+        if ($panel->getId() === 'candidacy') {
+            return $this->hasAnyRole(['admin', 'candidacy_coordinator', 'programme_leader']);
+        }
+
         return $this->hasAnyRole(['admin', 'editor', 'facilitator']);
     }
 
@@ -84,6 +89,11 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
         $last = trim($clean($this->last_name));
 
         return mb_strtoupper(mb_substr($first, 0, 1).mb_substr($last, 0, 1)) ?: '·';
+    }
+
+    public function candidate(): HasOne
+    {
+        return $this->hasOne(Candidate::class);
     }
 
     public function enrolments(): HasMany

@@ -2,12 +2,14 @@
     // $item: the field as built in the admin panel; $model: where its answer lives; $row: the group row it is in, if any
     $type = $item['type'] ?? 'text';
     $id = 'fw_'.str_replace('.', '_', $model);
-    $full = ($item['width'] ?? 'full') === 'full' || in_array($type, ['textarea', 'checkbox', 'checkboxes', 'heading', 'paragraph', 'group', 'password']);
+    $full = ($item['width'] ?? 'full') === 'full' || in_array($type, ['textarea', 'checkbox', 'checkboxes', 'heading', 'paragraph', 'group', 'password', 'file', 'daterange']);
     $required = ! empty($item['required']);
     $options = \App\Support\FormEngine::options($item, $answers, $row);
     // answers that other fields depend on update the form at once; typing does not
     $live = in_array($type, ['select', 'radio', 'checkbox', 'checkboxes', 'company']) ? 'wire:model.live' : 'wire:model.blur';
     $errorKey = $model;
+    $path = \Illuminate\Support\Str::after($model, 'answers.');
+    $approxModel = $row !== null ? \Illuminate\Support\Str::beforeLast($model, '.').'.'.($item['name'] ?? '').'_approx' : 'answers.'.($item['name'] ?? '').'_approx';
 @endphp
 <div class="{{ $full ? 'sm:col-span-2' : '' }}" wire:key="{{ $id }}">
     @switch($type)
@@ -88,9 +90,78 @@
             </div>
             <p class="m-0 mt-2 text-acpm-muted text-[14px]">At least 8 characters, with letters and numbers. Already have an account? <a href="{{ route('login', ['redirect' => url()->current()]) }}" class="underline">Log in</a>.</p>
             @break
+        @case('file')
+            @php
+                $slot = str_replace('.', '__', $path);
+                $types = \App\Support\FormEngine::fileTypes($item);
+                $max = \App\Support\FormEngine::maxFiles($item);
+                $chosen = array_values(array_filter((array) ($value ?? []), 'is_string'));
+            @endphp
+            <fieldset>
+                <legend class="field-label">{{ $item['label'] ?? '' }} @if($required)<span class="text-acpm-danger">*</span>@endif</legend>
+                @if($chosen)
+                    <ul class="list-none m-0 mb-3 p-0 flex flex-col gap-2">
+                        @foreach($chosen as $fileId)
+                            <li class="flex items-center justify-between gap-3 border border-acpm-line bg-acpm-surface px-4 py-2.5 text-[15px]" wire:key="{{ $id }}_f_{{ $fileId }}">
+                                <span class="flex items-center gap-2 min-w-0"><svg class="w-4 h-4 shrink-0 text-acpm-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span class="truncate">{{ $files[$fileId]['name'] ?? 'File' }}</span>
+                                    @if(! empty($files[$fileId]['size']))<span class="text-acpm-muted text-[13px] whitespace-nowrap">{{ number_format($files[$fileId]['size'] / 1048576, 1) }} MB</span>@endif</span>
+                                <button type="button" wire:click="removeFile('{{ $path }}', '{{ $fileId }}')" class="text-[14px] underline text-acpm-muted">Remove</button>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+                @if(count($chosen) < $max)
+                    <label for="{{ $id }}" class="flex flex-col items-center justify-center gap-1 border border-dashed border-acpm-line bg-white px-5 py-6 text-center cursor-pointer hover:border-acpm-navy"
+                           x-data="{ busy: false, progress: 0 }" x-on:livewire-upload-start="busy = true" x-on:livewire-upload-finish="busy = false" x-on:livewire-upload-error="busy = false" x-on:livewire-upload-progress="progress = $event.detail.progress">
+                        <span class="font-semibold text-[15px]" x-show="! busy">{{ $item['button_label'] ?? ($max > 1 ? 'Choose files' : 'Choose a file') }}</span>
+                        <span class="font-semibold text-[15px]" x-show="busy" x-cloak>Uploading… <span x-text="progress + '%'"></span></span>
+                        <span class="text-acpm-muted text-[13px]">{{ strtoupper(implode(', ', $types)) }} · up to {{ \App\Support\FormEngine::maxMegabytes($item) }} MB each @if($max > 1)· up to {{ $max }} files @endif</span>
+                        <input id="{{ $id }}" type="file" class="sr-only" wire:model="uploads.{{ $slot }}" accept="{{ implode(',', array_map(fn ($t) => '.'.$t, $types)) }}" @if($max > 1) multiple @endif>
+                    </label>
+                @endif
+            </fieldset>
+            @break
+        @case('daterange')
+            @php $range = is_array($value) ? $value : []; @endphp
+            <fieldset>
+                <legend class="field-label">{{ $item['label'] ?? '' }} @if($required)<span class="text-acpm-danger">*</span>@endif</legend>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="{{ $id }}_from" class="text-[14px] text-acpm-muted">{{ $item['from_label'] ?? 'From' }}</label>
+                        <input id="{{ $id }}_from" type="date" wire:model.blur="{{ $model }}.from" class="field">
+                        @error($model.'.from')<p class="field-error">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label for="{{ $id }}_to" class="text-[14px] text-acpm-muted">{{ $item['to_label'] ?? 'To' }}</label>
+                        <input id="{{ $id }}_to" type="date" wire:model.blur="{{ $model }}.to" class="field" @disabled(! empty($range['present']))>
+                        @error($model.'.to')<p class="field-error">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-x-6 gap-y-2 mt-2.5">
+                    @if(! empty($item['allow_present']))
+                        <label class="flex items-center gap-2 text-[14px]"><input type="checkbox" wire:model.live="{{ $model }}.present" value="1" class="check"> {{ $item['present_label'] ?? 'Still ongoing (to the present)' }}</label>
+                    @endif
+                    @if(! empty($item['approx']))
+                        <label class="flex items-center gap-2 text-[14px]"><input type="checkbox" wire:model.live="{{ $approxModel }}" value="1" class="check"> These dates are approximate</label>
+                    @endif
+                </div>
+            </fieldset>
+            @break
+        @case('duration')
+            @php $worked = \App\Support\FormEngine::duration($item, $answers, $row); @endphp
+            <p class="field-label">{{ $item['label'] ?? '' }}</p>
+            <p class="m-0 border border-acpm-line bg-acpm-surface px-4 py-3 text-[15px] {{ $worked ? '' : 'text-acpm-muted' }}">{{ $worked ?? ($item['placeholder'] ?? 'Worked out from your dates') }}</p>
+            @break
+        @case('date')
+            <label for="{{ $id }}" class="field-label">{{ $item['label'] ?? '' }} @if($required)<span class="text-acpm-danger">*</span>@endif</label>
+            <input id="{{ $id }}" type="date" wire:model.live.debounce.500ms="{{ $model }}" class="field">
+            @if(! empty($item['approx']))
+                <label class="flex items-center gap-2 text-[14px] mt-2"><input type="checkbox" wire:model.live="{{ $approxModel }}" value="1" class="check"> This date is approximate</label>
+            @endif
+            @break
         @default
             <label for="{{ $id }}" class="field-label">{{ $item['label'] ?? '' }} @if($required)<span class="text-acpm-danger">*</span>@endif</label>
-            <input id="{{ $id }}" type="{{ in_array($type, ['email', 'tel', 'number', 'date', 'url']) ? $type : 'text' }}" {{ $live }}="{{ $model }}" class="field" placeholder="{{ $item['placeholder'] ?? '' }}" @if($type === 'email' && ($item['save_to'] ?? '') === 'email' && auth()->check()) readonly @endif>
+            <input id="{{ $id }}" type="{{ in_array($type, ['email', 'tel', 'number', 'url']) ? $type : 'text' }}" {{ $live }}="{{ $model }}" class="field" placeholder="{{ $item['placeholder'] ?? '' }}" @if($type === 'email' && ($item['save_to'] ?? '') === 'email' && auth()->check()) readonly @endif>
     @endswitch
     @if(! in_array($type, ['heading', 'paragraph', 'group']) && ! empty($item['help']))<p class="m-0 mt-1.5 text-acpm-muted text-[14px]">{{ $item['help'] }}</p>@endif
     @error($errorKey)<p class="field-error">{{ $message }}</p>@enderror

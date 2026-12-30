@@ -5,6 +5,8 @@
         'my-learning.access' => auth()->user()->accessGrants()->exists() ? 'My access' : null,
         'my-learning.certificates' => 'Certificates',
         'my-learning.cpd' => 'CPD record',
+        'candidacy.show' => auth()->user()->candidate()->exists() || (\App\Services\Candidacy\CandidacyService::setting('menu_for_everyone', false) && \App\Models\Candidacy\ProgrammeForm::intake()) ? 'My candidacy' : null,
+        'candidacy.workspace' => auth()->user()->hasAnyRole(['mentor', 'workplace_supervisor']) ? 'Candidacy workspace' : null,
         'my-learning.notes' => 'Notes',
         'my-learning.saved' => 'Saved',
         'my-learning.achievements' => 'Achievements',
@@ -25,7 +27,7 @@
         </div>
         <nav aria-label="Account" class="flex gap-0 overflow-x-auto border-b border-acpm-line -mt-2">
             @foreach($tabs as $route => $label)
-                @php $on = request()->routeIs($route) || ($route === 'team.index' && request()->routeIs('team.*')) || ($route === 'my-learning.orders' && request()->routeIs('my-learning.order')); @endphp
+                @php $on = request()->routeIs($route) || ($route === 'team.index' && request()->routeIs('team.*')) || ($route === 'my-learning.orders' && request()->routeIs('my-learning.order')) || ($route === 'candidacy.workspace' && request()->routeIs('candidacy.case')); @endphp
                 <a href="{{ route($route) }}" @if($on) aria-current="page" @endif class="px-4 py-3 text-[15px] font-semibold whitespace-nowrap border-b-2 -mb-px no-underline {{ $on ? 'border-acpm-navy text-acpm-ink' : 'border-transparent text-acpm-muted hover:text-acpm-ink' }}">{{ $label }}</a>
             @endforeach
         </nav>

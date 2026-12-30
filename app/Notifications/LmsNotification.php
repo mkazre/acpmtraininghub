@@ -34,6 +34,7 @@ class LmsNotification extends Notification implements ShouldQueue
         'access_granted' => 'Given access to programmes',
         'membership_renewal' => 'ACPM membership renewal reminder',
         'company_update' => 'Company approved or declined a request',
+        'candidacy' => 'Structured Candidacy Programme updates, review requests and reminders',
     ];
 
     public function __construct(public string $type, public array $data) {}

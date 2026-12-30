@@ -55,9 +55,11 @@ class FormDefinitionResource extends Resource
         return array_filter([
             'step' => $nested ? null : 'Step (starts a new page)',
             'heading' => 'Section heading', 'paragraph' => 'Information text',
-            'text' => 'Text', 'email' => 'Email', 'tel' => 'Phone', 'number' => 'Number', 'date' => 'Date', 'url' => 'Website', 'textarea' => 'Paragraph answer',
+            'text' => 'Text', 'email' => 'Email', 'tel' => 'Phone', 'number' => 'Number', 'date' => 'Date', 'daterange' => 'Date range (from – to)', 'url' => 'Website', 'textarea' => 'Paragraph answer',
             'select' => 'Dropdown', 'radio' => 'Choose one (buttons)', 'checkboxes' => 'Choose several (tick boxes)', 'checkbox' => 'Single tick box / consent',
             'company' => 'Company (from corporate accounts)',
+            'file' => 'File upload',
+            'duration' => 'Worked-out duration (years and months between two dates)',
             'group' => $nested ? null : 'Repeating group (e.g. add another council)',
             'password' => $nested ? null : 'Create password (only for visitors without an account)',
         ]);
@@ -67,7 +69,7 @@ class FormDefinitionResource extends Resource
     private static function fieldSchema(bool $nested = false): array
     {
         $is = fn (array $types) => fn (Get $get) => in_array($get('type'), $types, true);
-        $input = ['text', 'email', 'tel', 'number', 'date', 'url', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox', 'company', 'group', 'password'];
+        $input = ['text', 'email', 'tel', 'number', 'date', 'daterange', 'url', 'textarea', 'select', 'radio', 'checkboxes', 'checkbox', 'company', 'file', 'group', 'password', 'duration'];
         $choices = ['select', 'radio', 'checkboxes'];
 
         return [
@@ -78,7 +80,7 @@ class FormDefinitionResource extends Resource
             TextInput::make('name')->label('Field key')->rule('alpha_dash')->required($is($input))->visible($is($input))
                 ->helperText('Short name for this answer, used in "show only if" rules and exports.'),
             Select::make('width')->options(['full' => 'Full width', 'half' => 'Half width'])->default('full')->visible($is(['text', 'email', 'tel', 'number', 'date', 'url', 'select', 'company'])),
-            Toggle::make('required')->inline(false)->visible($is($input)),
+            Toggle::make('required')->inline(false)->visible($is(array_diff($input, ['duration']))),
             TextInput::make('placeholder')->visible($is(['text', 'email', 'tel', 'number', 'url', 'textarea', 'select', 'company'])),
             TextInput::make('default')->label('Starts as')->helperText('Optional answer filled in already, e.g. South Africa.')->visible($is(['text', 'select', 'radio', 'number'])),
             Textarea::make('description')->label('Step introduction')->rows(2)->columnSpanFull()->visible($is(['step'])),
@@ -95,9 +97,39 @@ class FormDefinitionResource extends Resource
             ]),
             TextInput::make('other_label')->label('Last choice')->default('My company is not listed')->visible($is(['company']))
                 ->helperText('Shown after the companies that have a corporate account.'),
+            Section::make('File upload settings')->compact()->columnSpanFull()->visible($is(['file']))->columns(4)->schema([
+                TextInput::make('accept')->label('Allowed file types')->placeholder(FormEngine::DEFAULT_FILE_TYPES)->columnSpan(2)
+                    ->helperText('Separate with commas. Allowed: '.implode(', ', FormEngine::SAFE_FILE_TYPES).'.'),
+                TextInput::make('max_mb')->label('Largest file (MB)')->numeric()->minValue(1)->maxValue(50)->default(10),
+                TextInput::make('max_files')->label('Most files')->numeric()->minValue(1)->maxValue(20)->default(1),
+                TextInput::make('button_label')->label('Button text')->placeholder('Choose a file')->columnSpan(2),
+            ]),
+            Section::make('Date range settings')->compact()->columnSpanFull()->visible($is(['daterange']))->columns(3)->schema([
+                TextInput::make('from_label')->label('First date label')->placeholder('From'),
+                TextInput::make('to_label')->label('Second date label')->placeholder('To'),
+                Toggle::make('to_optional')->label('Second date is optional')->inline(false),
+                Toggle::make('allow_present')->label('Offer "still ongoing"')->inline(false)->live(),
+                TextInput::make('present_label')->label('"Still ongoing" wording')->placeholder('Still ongoing (to the present)')->visible(fn (Get $get) => (bool) $get('allow_present'))->columnSpan(2),
+            ]),
+            Section::make('How the duration is worked out')->compact()->columnSpanFull()->visible($is(['duration']))->columns(2)->schema([
+                TextInput::make('from_field')->label('Start date (field key)')->required($is(['duration']))
+                    ->helperText('A date field, or a date range field (its first date). For the second date of a range, add .to, e.g. employment.to'),
+                TextInput::make('to_field')->label('End date (field key)')->helperText('Leave empty to count up to today.'),
+            ]),
+            Toggle::make('approx')->label('Offer "this date is approximate"')->inline(false)->visible($is(['date', 'daterange'])),
+            TextInput::make('max_length')->label('Longest answer (characters)')->numeric()->minValue(100)->maxValue(20000)->placeholder('10000')->visible($is(['textarea'])),
             Select::make('save_to')->label('Also save the answer on the account as')->options(FormEngine::SAVE_TO)->placeholder('Not saved on the account')
                 ->helperText('Fills in the learner\'s profile, the sign-up details and certificates. "Email address" creates the account for visitors.')->visible($is(['text', 'email', 'tel', 'select', 'radio', 'checkbox', 'company'])),
             ...($nested ? [] : [
+                Select::make('audience')->label('Who fills this in')->options(['public' => 'The person sending the form', 'staff' => 'ACPM staff only, when reviewing the answers'])
+                    ->default('public')->native(false)->visible(fn (Get $get) => $get('type') !== 'password')
+                    ->helperText('Staff-only fields never show on the website. Staff fill them in on the submission in the admin panel.'),
+                Select::make('case_field')->label('Also save to the candidate case as')->options(FormEngine::CASE_FIELDS)->placeholder('Not saved on the case')
+                    ->visible($is(['text', 'select', 'radio', 'company']))
+                    ->helperText('Only for forms on the Structured Candidacy forms register.'),
+                TextInput::make('follow_up')->label('When answered, open a follow-up action for ACPM')->placeholder('e.g. Follow up the CV the candidate will send later')
+                    ->visible($is(array_diff($input, ['group', 'password', 'duration'])))
+                    ->helperText('Only for forms on the Structured Candidacy forms register. The action appears in the coordinator queue.'),
                 Repeater::make('fields')->label('Fields in each row')->schema(self::fieldSchema(true))->columns(3)->columnSpanFull()->visible($is(['group']))
                     ->collapsible()->cloneable()->reorderable()->addActionLabel('Add field to the group')
                     ->itemLabel(fn (array $state) => ($state['label'] ?? 'Field').(isset($state['type']) ? ' · '.$state['type'] : '')),
@@ -159,6 +191,8 @@ class FormDefinitionResource extends Resource
                     ->helperText('Extra addresses for this form only. The addresses under System, Notifications are always included.'),
                 TextInput::make('submit_label')->default('Submit'),
                 Textarea::make('success_message')->default('Thank you. We will be in touch shortly.')->rows(2),
+                Toggle::make('settings.drafts')->label('Save and finish later')
+                    ->helperText('Signed-in learners can save their answers and come back. Answers are also saved at every step.'),
                 Toggle::make('settings.remember')->label('Learners fill it in once')
                     ->helperText('Answers are kept with the learner, filled in next time, and can be updated from their profile. Each update is kept with its date and time.'),
                 Select::make('settings.account')->label('Accounts')->options(['optional' => 'Anyone can send it', 'required' => 'Only signed-in learners, or visitors who create an account in the form'])->default('optional')->native(false)

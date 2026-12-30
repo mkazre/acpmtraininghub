@@ -39,3 +39,6 @@ Thumbs.db
 /*.xlsx
 /fwcicquizquestion.zip
 /*.docx
+
+# Client documents in the project folder
+/*.pdf

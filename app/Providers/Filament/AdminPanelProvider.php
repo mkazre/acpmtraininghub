@@ -34,27 +34,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('2.4rem')
             ->favicon(asset('images/favicon.png'))
             ->font('Open Sans')
-            ->colors([
-                // Hand-tuned so shade 600 (buttons, links) is ACPM navy #012D6B;
-                // Color::hex() put 600 at ~60% lightness, which rendered sky blue.
-                'primary' => [
-                    50 => 'oklch(0.97 0.012 260)', 100 => 'oklch(0.93 0.03 260)', 200 => 'oklch(0.86 0.055 260)',
-                    300 => 'oklch(0.75 0.09 260)', 400 => 'oklch(0.58 0.12 260)', 500 => 'oklch(0.42 0.13 260)',
-                    600 => 'oklch(0.305 0.12 260)', 700 => 'oklch(0.27 0.11 260)', 800 => 'oklch(0.235 0.095 260)',
-                    900 => 'oklch(0.205 0.08 260)', 950 => 'oklch(0.16 0.06 260)',
-                ],
-                // Shade 600 = ACPM gold #A29061 (generated palette came out mustard).
-                'warning' => [
-                    50 => 'oklch(0.98 0.01 85)', 100 => 'oklch(0.95 0.025 85)', 200 => 'oklch(0.9 0.045 85)',
-                    300 => 'oklch(0.84 0.06 85)', 400 => 'oklch(0.76 0.07 85)', 500 => 'oklch(0.7 0.07 85)',
-                    600 => 'oklch(0.66 0.065 85)', 700 => 'oklch(0.56 0.06 85)', 800 => 'oklch(0.46 0.05 85)',
-                    900 => 'oklch(0.38 0.04 85)', 950 => 'oklch(0.27 0.03 85)',
-                ],
-                'gray' => Color::Slate,
-                'success' => Color::Emerald,
-                'danger' => Color::Rose,
-                'info' => Color::Sky,
-            ])
+            ->colors(self::brandColors())
             ->sidebarCollapsibleOnDesktop()
             // Brand is a light design; dark mode hid the navy logo and muted text.
             ->darkMode(false)
@@ -71,6 +51,11 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('System')->collapsed(),
             ])
             ->navigationItems([
+                NavigationItem::make('Structured Candidacy')
+                    ->url(fn () => url('/candidacy-admin'))
+                    ->icon(Heroicon::OutlinedAcademicCap)
+                    ->group('Learners')
+                    ->sort(90),
                 NavigationItem::make('View website')
                     ->url(fn () => url('/'), shouldOpenInNewTab: true)
                     ->icon(Heroicon::OutlinedGlobeAlt)
@@ -96,5 +81,31 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    /** ACPM colours, shared with the Structured Candidacy panel. */
+    public static function brandColors(): array
+    {
+        return [
+            // Hand-tuned so shade 600 (buttons, links) is ACPM navy #012D6B;
+            // Color::hex() put 600 at ~60% lightness, which rendered sky blue.
+            'primary' => [
+                50 => 'oklch(0.97 0.012 260)', 100 => 'oklch(0.93 0.03 260)', 200 => 'oklch(0.86 0.055 260)',
+                300 => 'oklch(0.75 0.09 260)', 400 => 'oklch(0.58 0.12 260)', 500 => 'oklch(0.42 0.13 260)',
+                600 => 'oklch(0.305 0.12 260)', 700 => 'oklch(0.27 0.11 260)', 800 => 'oklch(0.235 0.095 260)',
+                900 => 'oklch(0.205 0.08 260)', 950 => 'oklch(0.16 0.06 260)',
+            ],
+            // Shade 600 = ACPM gold #A29061 (generated palette came out mustard).
+            'warning' => [
+                50 => 'oklch(0.98 0.01 85)', 100 => 'oklch(0.95 0.025 85)', 200 => 'oklch(0.9 0.045 85)',
+                300 => 'oklch(0.84 0.06 85)', 400 => 'oklch(0.76 0.07 85)', 500 => 'oklch(0.7 0.07 85)',
+                600 => 'oklch(0.66 0.065 85)', 700 => 'oklch(0.56 0.06 85)', 800 => 'oklch(0.46 0.05 85)',
+                900 => 'oklch(0.38 0.04 85)', 950 => 'oklch(0.27 0.03 85)',
+            ],
+            'gray' => Color::Slate,
+            'success' => Color::Emerald,
+            'danger' => Color::Rose,
+            'info' => Color::Sky,
+        ];
     }
 }

@@ -4,7 +4,7 @@
 <x-mail::table>
 | Field | Value |
 |:--|:--|
-@foreach(\App\Support\FormEngine::readable($submission->form, (array) $submission->data) as $label => $value)
+@foreach(\App\Support\FormEngine::readable($submission->form, (array) $submission->data, (array) $submission->files) as $label => $value)
 | {{ str_replace('|', '/', $label) }} | {{ str_replace(["\r", "\n", '|'], [' ', ' ', '/'], $value) }} |
 @endforeach
 </x-mail::table>
